@@ -1,0 +1,871 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Earth Online V3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout concept: a field-notebook for lives. Left rail holds the character and five measures, the main column holds one moment at a time, and branches are drawn as separate coloured timelines you can compare. */
+:root{
+  --bg:#EDF1F4; --surface:#FFFFFF; --surface2:#E3E9EE; --ink:#12202B; --muted:#55687A; --line:#CBD5DD;
+  --accent:#2F4BD8; --accent-ink:#FFFFFF; --branch:#0E8F7E; --good:#1B7F4B; --bad:#B4372F;
+  --t1:#2F4BD8; --t2:#0E8F7E; --t3:#A8620A; --t4:#8B3FB5;
+  --display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B1219; --surface:#121C26; --surface2:#1A2733; --ink:#E6EDF3; --muted:#93A5B6; --line:#27384A;
+  --accent:#8CA0FF; --accent-ink:#0B1219; --branch:#4FD1BE; --good:#5BD398; --bad:#FF8A80;
+  --t1:#8CA0FF; --t2:#4FD1BE; --t3:#F0B35A; --t4:#C894F0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B1219; --surface:#121C26; --surface2:#1A2733; --ink:#E6EDF3; --muted:#93A5B6; --line:#27384A;
+  --accent:#8CA0FF; --accent-ink:#0B1219; --branch:#4FD1BE; --good:#5BD398; --bad:#FF8A80;
+  --t1:#8CA0FF; --t2:#4FD1BE; --t3:#F0B35A; --t4:#C894F0; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);
+  padding-block:20px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:1.5rem;font-weight:700}
+h3{font-size:1.1rem;font-weight:600}
+p{margin:0}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font:500 .72rem/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{flex:none}
+.brand b{font:700 1.35rem/1 var(--display);letter-spacing:.04em}
+.badge{font:500 .75rem/1 var(--mono);padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted)}
+.badge.on{color:var(--good);border-color:var(--good)}
+nav.tabs{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+nav.tabs button{font:500 .9rem var(--body);background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;cursor:pointer;margin-bottom:-1px}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:18px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.grid{display:grid;grid-template-columns:280px minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:600 .9rem var(--body);border-radius:6px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.small{padding:6px 10px;font-size:.8rem}
+.btn:disabled{opacity:.5;cursor:default}
+
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.pill{font:500 .8rem var(--mono);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.pill i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.pill[aria-current="true"]{border-color:var(--ink)}
+.c1{--c:var(--t1)}.c2{--c:var(--t2)}.c3{--c:var(--t3)}.c4{--c:var(--t4)}
+.pill i{background:var(--c)}
+
+.stat{display:grid;grid-template-columns:78px 1fr 62px;gap:8px;align-items:center;font-size:.85rem;margin-top:9px}
+.track{height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.track span{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .5s}
+.stat .v{font:500 .8rem var(--mono);text-align:right}
+.d{font:500 .72rem var(--mono);margin-left:4px}
+.d.up{color:var(--good)}.d.dn{color:var(--bad)}
+
+.scene .age{font:700 3rem/1 var(--display);color:var(--accent)}
+.scene p.body{font-size:1.05rem;margin-top:10px;max-width:62ch}
+.choice{display:block;width:100%;text-align:left;margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;color:var(--ink);font:inherit;cursor:pointer}
+.choice:hover:not(:disabled){border-color:var(--accent)}
+.choice b{display:block;font-weight:600}
+.choice span{color:var(--muted);font-size:.88rem}
+.choice.sel{border-color:var(--accent);background:var(--surface2)}
+.choice:disabled{cursor:default;opacity:.55}
+.choice.sel:disabled{opacity:1}
+.result{margin-top:14px;padding:14px 16px;border-left:3px solid var(--branch);background:var(--surface2);border-radius:0 8px 8px 0}
+.feel{margin-top:12px;padding:14px 16px;border:1px solid var(--line);border-radius:8px}
+.feel .inner{font:500 1.1rem/1.4 var(--display);margin-top:8px;max-width:56ch}
+.feel .chg{margin-top:8px;color:var(--muted);font-size:.9rem}
+.feel .yrs{margin-top:10px;font-size:.8rem;color:var(--muted)}
+.tag.emo{color:var(--accent);border-color:var(--accent);font-size:.75rem;margin-left:0}
+svg.chart .end{stroke:var(--c);stroke-width:2}
+.world{margin-top:12px;padding:10px 12px;background:var(--surface2);border-radius:6px;font-size:.88rem;color:var(--muted);max-width:62ch}
+.skel{height:14px;border-radius:4px;background:var(--surface2);margin-top:12px;animation:p 1.2s infinite alternate}
+@keyframes p{from{opacity:.4}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}.track span{transition:none}}
+
+.log{display:flex;flex-direction:column;margin-top:6px}
+.log .it{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.log .it:first-child{border-top:0}
+.log .a{font:500 .85rem var(--mono);color:var(--muted)}
+.tag{font:500 .68rem var(--mono);border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--muted);margin-left:6px;white-space:nowrap}
+
+label.f{display:block;font:500 .78rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px}
+input[type=text],textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+textarea{min-height:92px;resize:vertical}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.opt{text-align:left;font:inherit;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:10px 12px;cursor:pointer}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt small{display:block;color:var(--muted)}
+
+.tl{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.tl .card{border-top:3px solid var(--c)}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart .grid{stroke:var(--line);stroke-width:1}
+svg.chart .axl{fill:var(--muted);font:11px var(--mono)}
+.ln{fill:none;stroke:var(--c);stroke-width:2.5}
+.dt{fill:var(--c)}
+.lb{fill:var(--c);font:600 12px var(--mono)}
+.c2 .ln{stroke-dasharray:7 3}.c3 .ln{stroke-dasharray:2 3}.c4 .ln{stroke-dasharray:9 3 2 3}
+
+.pre{font:.8rem/1.5 var(--mono);background:var(--surface2);padding:12px 14px;border-radius:6px;overflow-x:auto;white-space:pre;margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);vertical-align:top}
+th{font:500 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border-top:0}
+.tw{overflow-x:auto}
+.brief section{margin-top:26px}
+.brief section>h3{margin-bottom:10px}
+.brief ul{margin:8px 0 0;padding-left:20px}
+.brief li{margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--surface)}
+.kpi b{display:block;font:700 1.6rem/1.1 var(--display)}
+.kpi span{font-size:.78rem;color:var(--muted)}
+.note{border:1px dashed var(--line);border-radius:8px;padding:12px 14px;color:var(--muted);font-size:.88rem}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-size:.85rem;z-index:20}
+.fstep{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.evb{margin-top:10px;padding:10px 12px;border:1px dashed var(--branch);border-radius:8px;font-size:.9rem}
+.echo{margin-top:14px;padding:10px 14px;border-left:3px solid var(--branch);color:var(--muted);font-style:italic}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font:500 .74rem var(--mono);padding:4px 8px;border-radius:999px;border:1px solid var(--line)}
+.chip.g{color:var(--good);border-color:var(--good)}.chip.c{color:var(--bad);border-color:var(--bad)}
+.unc{font-size:.82rem;color:var(--muted);margin-top:6px}
+.ribbon{display:flex;gap:3px;align-items:flex-end;height:30px;margin-top:8px}.ribbon i{flex:1;border-radius:2px 2px 0 0}
+.crowd{margin-top:14px}.cr{display:grid;grid-template-columns:minmax(0,1.4fr) 1fr 44px;gap:8px;align-items:center;font-size:.84rem;margin-top:6px}
+.rep{margin-top:18px}.rep h3{margin-bottom:6px}.rep ul{margin:0;padding-left:20px}.rep li{margin-top:5px}
+.cityart{border-radius:8px;overflow:hidden;margin-bottom:14px;line-height:0}.cityart svg{width:100%;height:auto}
+.beat{font-style:italic;margin-top:10px;max-width:62ch;color:var(--muted)}
+.hl2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}@media(max-width:560px){.hl2{grid-template-columns:1fr}}
+.hold,.lett{padding:8px 10px;border-radius:8px;font-size:.86rem}.hold p,.lett p{margin:3px 0 0;font-style:italic}
+.hold{background:rgba(201,133,43,.13);border-left:3px solid #C9852B}.lett{background:rgba(106,95,168,.13);border-left:3px solid #6A5FA8}
+.badge2{display:inline-block;margin:4px 6px 0 0;padding:5px 10px;border:1px solid var(--accent);border-radius:999px;font-size:.8rem}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.quip{font:700 1.4rem/1.2 var(--display);margin-bottom:4px}
+.wl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.wl span{font-size:.8rem;font-style:italic;padding:3px 9px;border-radius:999px}
+.scene .age{font-size:2.2rem}.scene .body{font-size:1.1rem;margin-top:8px}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" style="color:var(--accent)"><circle cx="15" cy="15" r="12.5"/><ellipse cx="15" cy="15" rx="5.5" ry="12.5"/><path d="M3 11h24M3 19h24"/></svg>
+      <b>EARTH ONLINE</b><span class="eyebrow">V3 · built on V2</span>
+    </div>
+    <span id="status" class="badge">Checking AI narrator…</span>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-a="tab" data-v="play">Play a life</button>
+    <button role="tab" data-a="tab" data-v="lines">Timelines</button>
+    <button role="tab" data-a="tab" data-v="others">See others</button>
+    <button role="tab" data-a="tab" data-v="family">Family space</button>
+    <button role="tab" data-a="tab" data-v="brief">Developer brief</button>
+  </nav>
+  <main id="view"></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var clamp=function(n,a,b){return Math.max(a==null?0:a,Math.min(b==null?100:b,n))};
+var KEYS=["health","wealth","joy","mind","bonds"];
+var LABEL={health:"Health",wealth:"Wealth",joy:"Happiness",mind:"Knowledge",bonds:"Bonds"};
+var START={health:70,wealth:40,joy:60,mind:40,bonds:60};
+function yrsFrom(fx){return clamp(Math.round(fx.health*0.25+fx.bonds*0.1+fx.joy*0.1),-6,6)}
+var EMOS={
+ health:[["Lighter","My body finally feels like it is on my side."],["Worn","I can feel what this is costing me."]],
+ wealth:[["Secure","For once the ground under me feels firm."],["Uneasy","I keep doing the sums in my head."]],
+ joy:[["Joyful","Something in my chest loosens, and I let it."],["Wistful","I smile, but part of me is somewhere else."]],
+ mind:[["Awake","My thoughts feel wider than they did yesterday."],["Restless","I wonder what else I could have learned."]],
+ bonds:[["Held","I feel less alone than I have in a long time."],["Distant","The quiet afterwards is louder than I expected."]]};
+var CHG={
+ health:["You are becoming more at ease in your own body.","You are becoming more aware of your limits."],
+ wealth:["You are becoming more confident about the future.","You are becoming more careful with what you have."],
+ joy:["You are becoming more open to happiness.","You are becoming quieter inside."],
+ mind:["You are becoming more curious.","You are becoming less sure of yourself."],
+ bonds:["You are becoming more tied to the people around you.","You are becoming more used to being on your own."]};
+function emo(c){
+  var best=KEYS[0];KEYS.forEach(function(k){if(Math.abs(c.fx[k])>Math.abs(c.fx[best]))best=k});
+  var i=c.fx[best]<0?1:0;
+  if(!c.feeling)c.feeling=EMOS[best][i][0];
+  if(!c.inner)c.inner=EMOS[best][i][1];
+  if(!c.change)c.change=CHG[best][i];
+  return c;
+}
+var NAMES_F=["Amara","Mei","Ines","Lerato","Sofia","Anna"],NAMES_M=["Thabo","Wei","Daniel","Kofi","Joao","Tariq"];
+function rnd(a){return a[Math.floor(Math.random()*a.length)]}
+var ERA={
+ 1940:{note:"The world is recovering from war. Rationing, rebuilding and new borders shape what families can plan for.",tech:"a radio",shift:"returning soldiers and rebuilding are reshaping who gets which jobs"},
+ 1950:{note:"Post-war growth lifts many households. Radio and early television spread, and cities expand.",tech:"a television",shift:"factories and new suburbs are changing where people work and live"},
+ 1960:{note:"Decolonisation and civil-rights movements reshape societies. Universities expand and music turns political.",tech:"a transistor radio",shift:"new factories and offices are changing the shape of a working life"},
+ 1970:{note:"Oil shocks and rising prices squeeze budgets. More women enter paid work, and computers appear in offices.",tech:"a cassette player",shift:"layoffs and rising prices are making old jobs less certain"},
+ 1980:{note:"Markets open and factories move overseas. Personal computers arrive, and HIV and AIDS change how people think about health.",tech:"a home computer",shift:"factories are closing and computers are replacing routine work"},
+ 1990:{note:"The Cold War has ended and trade is growing. Mobile phones and the internet begin to change work and friendship.",tech:"a dial-up internet connection",shift:"computers and email are replacing whole layers of paperwork"},
+ 2000:{note:"Broadband, mobile phones and social media connect people. The 2008 financial crisis shakes jobs and savings.",tech:"a mobile phone",shift:"offices are moving online and a financial crisis is shaking jobs"},
+ 2010:{note:"Smartphones and apps run daily life. Gig work grows, housing costs climb and social media shapes opinion.",tech:"a smartphone",shift:"apps and platforms are replacing whole trades"},
+ 2020:{note:"A global pandemic upended work and school. Remote work, higher prices and AI tools are changing what careers look like.",tech:"a tablet and a social media account",shift:"AI tools are changing what your job involves"},
+ 2030:{note:"This is an imagined future. Climate pressure, automation and AI shape work and home. Treat it as speculation, not fact.",tech:"a smart assistant",shift:"automation is changing what work means"}};
+function eraOf(y){var d=Math.floor(y/10)*10;if(d<1940)d=1940;if(d>2030)d=2030;return ERA[d]}
+function placeNote(id,y){
+  if(y>2026)return "";
+  if(id==="jhb")return y<1994?"Racial segregation laws shape where people can live, work and study.":y<2007?"South Africa is in its early years of democracy, with hope and deep inequality side by side.":"Rolling power cuts and high unemployment shape daily planning, alongside a lively creative and startup scene.";
+  if(id==="harbin")return y<1950?"Harbin is a cosmopolitan railway city shaped by Russian and Chinese communities.":y<1980?"Harbin is a heavy-industry city of bitter winters and big state factories.":y<2005?"Harbin's state factories shrink and many workers are laid off.":"Harbin is known for its ice festival and for long, hard winters.";
+  if(id==="mum")return y<1991?"Mumbai is a city of mills, crowded chawls and packed commuter trains.":y<2008?"Mumbai booms on finance, film and services, with slums and skyscrapers side by side.":"Mumbai is India's financial capital, with sea-facing wealth and very dense housing.";
+  if(id==="lis")return y<1974?"Portugal is under a long dictatorship, and many people leave to find work abroad.":y<1986?"Democracy is new and the economy is rebuilding.":y<2011?"Portugal is part of the European community, and new roads and funds are changing daily life.":y<2016?"Austerity follows a financial bailout, and many young people emigrate.":"Tourism and remote workers are changing the city.";
+  return "Farm life follows weather and prices, while younger people look toward the cities.";
+}
+/* ---------- V3: economy engine ---------- */
+var GLOB=[[1940,1949,0,"Post-war rebuilding: goods are scarce, but jobs are returning."],[1950,1968,1,"Post-war growth lifts wages and jobs."],[1973,1975,-2,"The 1973 oil shock pushes up prices and cuts jobs."],[1980,1982,-2,"A deep recession and very high interest rates squeeze workers and borrowers."],[1984,1989,1,"Markets expand and credit is easy."],[1990,1991,-1,"A recession slows hiring."],[1995,2000,1,"The internet boom lifts hiring and wages."],[2001,2002,-1,"The dot-com bust cools hiring."],[2003,2007,1,"Cheap credit and global trade fuel growth."],[2008,2009,-2,"The global financial crisis hits jobs, credit and savings."],[2010,2019,0,"A slow recovery: jobs return and wages rise gently."],[2020,2020,-2,"The pandemic shuts workplaces and stops income for many."],[2021,2021,1,"Reopening brings a hiring rebound."],[2022,2023,-1,"Inflation and higher interest rates squeeze household budgets."]];
+var LOC={jhb:[[1976,1993,-1,"Sanctions, unrest and segregation limit who can work where."],[1994,1999,1,"New democracy brings hope, new opportunity and deep inequality."],[2008,2024,-1,"Low growth, power cuts and very high unemployment limit hiring."]],harbin:[[1950,1965,1,"Heavy industry and the railways make Harbin a hub for engineers and factory work."],[1966,1976,-1,"Political upheaval disrupts schools and workplaces."],[1995,2002,-2,"State factories shed workers by the thousand, and many families live on a laid-off wage."],[2003,2012,1,"Revival: new industry arrives and the city rebuilds."],[2013,2019,-1,"Young people leave the north-east for the coast and local growth stalls."],[2024,2026,1,"A winter-tourism surge brings visitors and hiring."]],mum:[[1982,1989,-1,"The textile mills close after a long strike and a generation of mill families lose their livelihoods."],[1991,2007,2,"Economic liberalisation fuels finance, film and services; the boom is loud and uneven."],[2008,2009,-2,"The financial crisis and the 2008 terror attacks shake confidence and jobs."],[2010,2019,1,"Services and start-ups keep hiring, though housing costs soar."]],lis:[[1986,2000,1,"EU funds modernise the economy and new roads open up the country."],[2010,2014,-2,"A bailout and austerity bring pay cuts and high youth unemployment."],[2015,2019,1,"Tourism and tech lift hiring."]],farm:[[1973,1975,-1,"Fuel and fertiliser costs jump and farm incomes fall."],[1980,1982,-1,"High interest rates and falling crop prices squeeze farms."]]};
+var ELAB=["Deep downturn","Downturn","Steady","Growth","Boom"];
+function econ(pl,y){var b=null;
+  GLOB.map(function(e){return e.concat(0)}).concat((LOC[pl]||[]).map(function(e){return e.concat(1)})).forEach(function(e){
+    if(y>=e[0]&&y<=e[1]&&(!b||Math.abs(e[2])>Math.abs(b[2])||(Math.abs(e[2])===Math.abs(b[2])&&e[4])))b=e});
+  if(y>2026)return {idx:0,label:"Imagined",note:"An imagined economy: automation and growth pull in different directions."};
+  return b?{idx:b[2],label:ELAB[b[2]+2],note:b[3]}:{idx:0,label:"Steady",note:"The economy is steady, with ordinary ups and downs."}}
+function did(l,re){return l.steps.some(function(s){return s.pick!=null&&re.test(s.choices[s.pick].label)})}
+function avgOf(o){var t=0;KEYS.forEach(function(k){t+=o[k]});return t/KEYS.length}
+function nStage(l){return l.steps.filter(function(s){return !s.kind}).length}
+function ecoAdj(s){return s.age>=18&&s.eco?s.eco.idx*2:0}
+function cush(c,g,b,gf,bf){if(c.st.wealth>=55)return {fx:gf,txt:g};if(c.st.wealth<35)return {fx:bf,txt:b};return null}
+/* ---------- V3: chance events ---------- */
+function E(id,t,a,w,why,sc,ch,mod,once){return {id:id,t:t,a:a,w:w,why:why,sc:sc,ch:ch,mod:mod,once:once}}
+var EVENTS=[
+E("job","An unexpected opportunity",[20,60],function(c){return Math.max(.3,1+(c.st.bonds-50)/20+c.eco.idx*.5)},
+ function(c){return c.st.bonds>=60?"Because you kept strong ties (Bonds "+c.st.bonds+"), someone thought of you first.":"The market is "+c.eco.label.toLowerCase()+", and an opening appeared even without a wide network."},
+ function(c){return "A former colleague calls. A role has opened at a firm you admire, and they need an answer within the week. It pays better, but it means a new city or a harder commute, and your present life is steady. "+c.P.name+", it is not an easy week to say yes."},
+ [["Take the role","New place, new chances","You say yes and the first months are a blur of new faces. The pay is better, and so is the learning.",[-2,10,3,5,-3]],["Negotiate your terms first","Bold, patient","They give a little and respect you for asking. You get most of what you wanted.",[0,6,2,3,0]],["Stay and recommend someone you trust","Loyal, quiet","Your friend gets the job and never forgets it. You stay where you are, content.",[0,1,2,0,8]]],
+ function(c){return c.eco.idx<0?{fx:{wealth:-2},txt:"In a weak market you had less bargaining power."}:null}),
+E("partner","A partner walks away",[26,62],function(c){return did(c.l,/business|something of your own|begin|invest|start/i)?2.5:0},
+ function(){return "You built something with another person, and partnerships change over time."},
+ function(){return "Your business partner asks for a quiet word. After all these years, they want out: family, tiredness, or an offer elsewhere. The books are tight, and customers know both of your names."},
+ [["Buy them out slowly","Hold the business together","It takes two lean years, but the business is yours alone.",[-1,-8,0,4,-2]],["Find a new partner","Rebuild the team","The new partner brings fresh ideas and a few arguments. It works, mostly.",[-2,-3,2,3,2]],["Wind it down and move on","Let it end gracefully","Closing is sad and strangely light. You thank every customer by name.",[2,-2,-3,2,0]]],
+ function(c){return cush(c,"Your savings let you handle the split without panic.","With little saved, every option felt dangerous.",{wealth:4},{wealth:-3,joy:-2})}),
+E("ill","A call about someone's health",[28,80],function(c){return .6+c.age/60},
+ function(){return "The older you and the people you love become, the likelier this is. It is nobody's fault."},
+ function(){return "A phone call: someone close is unwell. It is not an emergency, and it is not nothing. Treatment will take months, and someone has to be there for the appointments and the bad days."},
+ [["Step in as the main carer","Present, exhausting","You are there for every appointment. The relationship deepens and your calendar empties.",[-4,-6,-1,0,10]],["Share the load with others","Slower, steadier","A rota of relatives and friends forms. It is imperfect and it works.",[-1,-2,0,0,6]],["Pay for professional help","Practical, costly","Good care arrives. You visit when you can and carry some guilt.",[0,-8,0,0,2]]],
+ function(c){return c.st.bonds>=65?{fx:{bonds:3},txt:"Others stepped up because you had always shown up for them."}:null}),
+E("love","Someone unexpected",[18,62],function(c){return .8+(c.st.joy<50?.8:0)},
+ function(c){return c.st.joy<50?"People often open up when things feel heavy, and that makes room for new people.":"You were open and curious, and curiosity attracts company."},
+ function(){return "You keep ending up in conversation with the same person: at a friend's wedding, a class, a late bus. Weeks later it is clear this is becoming something. The timing is not ideal: your plans leave little room."},
+ [["Let it grow","Open, a little scary","Plans bend. It is not tidy, and it is the happiest you have felt in a while.",[0,-2,9,0,8]],["Go slowly and protect your plans","Careful, honest","You say what you need and they listen. It grows at a pace you can trust.",[0,1,3,1,3]],["Hold back for now","Safe, lonely","You keep your head down. Months later you still think of them.",[0,2,-5,0,-4]]]),
+E("closing","A company closing",[24,62],function(c){return c.eco.idx<=0?1.6-c.eco.idx*.8:.4},
+ function(c){return c.eco.note+" Firms with thin margins do not survive years like this."},
+ function(){return "The notice goes up on a Monday: the company is closing. People hug in the corridor and pack their desks into boxes. By Friday there is a list of who has been placed and who has not."},
+ [["Retrain while you can","Use the gap to learn","Classes at night, doubt by day. A few months later a different door opens.",[-1,-3,0,9,0]],["Take the first offer that comes","Quick stability","You are paid again within a month. It is not the job you wanted.",[1,5,-3,0,1]],["Go independent","Take the risk","You become a one-person business. Some weeks are thin, some are the best you have had.",[-3,-5,5,4,0]]],
+ function(c){return cush(c,"Your savings bought you time to think rather than panic.","With little set aside, the weeks that followed were anxious.",{wealth:5,joy:2},{wealth:-5,joy:-3,health:-2})}),
+E("scholar","A scholarship appears",[14,36],function(c){return (c.st.mind>=50?1.4:.6)+(c.st.wealth<45?.6:0)},
+ function(c){return c.st.mind>=50?"Because you kept learning (Knowledge "+c.st.mind+"), a teacher put your name forward.":"A fund for students with limited means opened applications this year."},
+ function(){return "A letter from a foundation: a scholarship is available for further study, here or abroad. Applications close in two weeks. It would mean leaving behind a job, a circle of friends or family obligations."},
+ [["Apply and go","Far, demanding","You are accepted and everything changes. The first term is lonely and electric.",[0,-3,3,10,-4]],["Study part-time nearby","Balanced, slower","You keep your life intact and add a qualification slowly.",[0,0,0,6,0]],["Pass for now","Responsible, wistful","Others depend on you, so you stay. You keep the letter in a drawer.",[0,3,-3,-2,3]]]),
+E("downturn","An economic downturn",[20,75],function(c){return c.eco.idx<=-1?2+(-c.eco.idx):0},
+ function(c){return "This is the wider world: "+c.eco.note},
+ function(c){return c.eco.note+" Hours are cut, prices climb, and conversations at home turn to numbers. Nobody in the street is untouched."},
+ [["Cut spending and build a cushion","Prudent, tight","You trim everything. It is not fun, but the buffer grows.",[1,5,-3,0,-1]],["Take extra work","Push through","The extra income helps and the exhaustion shows.",[-5,5,-2,0,-3]],["Hold steady and protect those around you","Community over cash","You share what you have. The year is hard and nobody feels alone.",[0,-3,2,0,6]]],
+ function(c){return cush(c,"Your savings meant the crisis hurt less than it did for many.","With so little saved, the downturn hit you directly.",{wealth:3},{wealth:-4,health:-2})}),
+E("mentor","Someone who changes your direction",[16,56],function(c){return Math.max(.4,.6+(c.st.bonds-45)/40+(c.P.trait==="Curious"?.5:0))},
+ function(c){return "You are "+c.P.trait.toLowerCase()+", and people notice that."},
+ function(){return "At a talk, a workshop or a long bus ride, a stranger asks you one question that stays with you. A week later they offer to meet. They have walked a path you only half imagined, and they see something you have been avoiding."},
+ [["Say yes and listen hard","Open, humbling","Their questions are harder than their answers. By the end you want something different.",[0,3,4,9,3]],["Meet once and keep your own course","Cordial, independent","One coffee and a handful of useful sentences.",[0,1,1,3,0]],["Politely decline","Safe, uncertain","You wonder, years later, what that conversation might have become.",[0,0,-2,-2,-1]]]),
+E("duty","An unexpected responsibility",[20,48],function(){return 1},
+ function(){return "Practical surprises tend to arrive when plans are most set. Nobody schedules them."},
+ function(c){return ["A baby is on the way, earlier than you planned.","A sibling's debt lands on your doorstep and nobody else can help.","Your employer asks you to relocate to another city within the quarter."][c.age%3]+" You cannot ignore it, and you cannot fully do everything else."},
+ [["Take it on and reshape your life","Committed, costly","Your routines change overnight. You surprise yourself with what you can carry.",[-3,-6,2,2,8]],["Ask for help and share it","Honest, humbling","Asking is harder than doing, and it works better.",[-1,-3,1,1,5]],["Delay and buy time","Avoidant, relieved","Time is bought, not solved. The issue returns.",[2,2,-4,0,-5]]],
+ function(c){return cush(c,"Savings cushioned the shock and gave you choices.","With little to fall back on, every cost felt sharper.",{wealth:4},{wealth:-4,mind:-2})}),
+E("wrong","The right opportunity at the wrong time",[24,56],function(c){return .7+(c.st.health<55||c.st.bonds<50?1.2:0)},
+ function(c){return c.st.health<55?"You were already stretched (Health "+c.st.health+"), and opportunity does not check your calendar.":"Opportunities rarely wait for a good moment."},
+ function(){return "The offer you have waited years for lands in the same week as a family milestone and your own exhaustion. A promotion, a place on a course, a launch date. It will not come again on these terms."},
+ [["Grab it anyway","Ambitious, stretched","You say yes and survive on coffee. It pays off, but you miss things.",[-6,8,-2,5,-4]],["Ask for a later date","Bold, patient","They are surprised, then impressed. The date moves, partly.",[0,2,0,1,2]],["Let it go with peace","Settled, wistful","You choose the week you are in. You do not regret it, not entirely.",[3,-4,2,-2,3]]])
+];
+function rollEvent(l){var last=l.steps[l.steps.length-1],nx=STAGES[nStage(l)],P=G.player;if(!nx||!last)return null;
+  var age=Math.round((last.age+nx.age)/2);if(age<=last.age)return null;
+  if(l.steps.filter(function(s){return s.kind}).length>=7||Math.random()>0.62)return null;
+  var y=P.year+age,c={l:l,age:age,year:y,eco:econ(P.place,y),st:l.stats,P:P},pool=[],tot=0;
+  EVENTS.forEach(function(e){if(age<e.a[0]||age>e.a[1]||(e.once&&l.steps.some(function(s){return s.kind===e.id})))return;var w=e.w(c);if(w>0){pool.push([e,w]);tot+=w}});
+  if(!pool.length)return null;var r=Math.random()*tot;
+  for(var i=0;i<pool.length;i++){r-=pool[i][1];if(r<=0)return {e:pool[i][0],c:c}}
+  return {e:pool[0][0],c:c}}
+function loadEvent(l,o){var e=o.e,c=o.c,lk=null,m;
+  if(e.risk){var r=e.risk(c);lk={roll:1+Math.floor(Math.random()*100),need:r[0],why:r[1]};lk.ok=lk.roll>=lk.need}
+  m=e.mod?e.mod(c,lk):null;
+  l.steps.push({kind:e.id,idx:-1,age:c.age,year:c.year,eco:c.eco,hw:hw(c.P,c.year),world:c.eco.note,stage:"Life event",title:e.t,scene:e.sc(c),why:e.why(c),luck:lk,luckTxt:lk?(lk.ok?e.fate[0]:e.fate[1]):"",rolled:false,modTxt:m?m.txt:"",modFx:m?m.fx:null,
+    choices:e.ch.map(function(x){var fx={};KEYS.forEach(function(k,i){fx[k]=x[3][i]});return emo({label:x[0],hint:x[1],result:x[2],fx:fx,yrs:yrsFrom(fx)})}),
+    src:"event",pick:null,before:Object.assign({},l.stats),after:null,prevPick:null,spanBefore:l.span,spanAfter:null});render()}
+/* ---------- V3.2: background, unevenness, drama, luck ---------- */
+var CLS=[["wealthy","Wealthy","Money is rarely a worry. Parents own businesses or property."],["middle","Middle class","Comfortable and secure. A teacher and a nurse, say."],["average","Average household","Bills paid, little spare. A factory worker and a cleaner."],["below","Below average","Struggling most months. Casual work, debts, skipped meals."],["poor","Poor","Survival mode. Seasonal work, one shared room."]];
+var CLSFX={wealthy:{wealth:40,mind:10,health:8,bonds:-4},middle:{wealth:22,mind:6,health:4},average:{},below:{wealth:-10,health:-3},poor:{wealth:-22,health:-6,mind:-4,bonds:3}};
+var BG={jhb:CLS,harbin:CLS,mum:CLS,lis:CLS,farm:CLS};
+function bgList(){return BG[G.setup.place]||BG.jhb}
+function bgName(){var P=G.player,x=(BG[P.place]||[]).filter(function(b){return b[0]===P.bg})[0];return x?x[1]:""}
+function bgHTML(){var L=bgList(),c=L.map(function(x){return x[0]}).indexOf(G.setup.bg)>=0?G.setup.bg:L[0][0];
+  return '<label class="f">Your family\'s wealth (relative to your city and era)</label><div class="opts">'+L.map(function(x){return '<button class="opt" data-a="bg" data-v="'+x[0]+'" aria-pressed="'+(c===x[0])+'">'+esc(x[1])+"<small>"+esc(x[2])+"</small></button>"}).join("")+"</div>"}
+function hw(P,y){var c=P.bg,l=0,w="Money smooths almost every path for a family like yours.";
+  if(c==="middle")w="Your family's stability absorbs most shocks.";
+  else if(c==="average"){l=1;w="There is no cushion when things go wrong."}
+  else if(c==="below"){l=2;w="School fees, transport and housing eat most of the household income."}
+  else if(c==="poor"){l=3;w="Every setback arrives with no safety net, and hunger or insecurity is never far."}
+  var g=0;if(P.sex==="Female"){g=y<1975?2:1;w+=" "+(y<1975?"As a woman you also face legal and workplace barriers that men do not.":"A persistent gap in pay and promotion still applies to women.")}
+  return {lvl:Math.min(4,l+g),why:w}}
+function hwa(s){return s.age>=16&&s.hw?Math.ceil(s.hw.lvl/2):0}
+var BEATS=["{M} ties your shoelaces twice, as she always does when she is worried, and says nothing about why.","{F} pulls you behind the shed to show you something he found, and for an hour nothing else in the world matters.","Through the thin wall you hear {M} and your father, low voices, the word “rent” again.","{F} hugs you hard at the gate. “Don’t forget us,” he says, half joking, and neither of you laughs.","The first pay packet is lighter than you imagined. {M} pretends not to count it when you hand it over.","{L} laughs at something you said and, for one second, you forget every plan you ever made.","The phone buzzes at midnight again. {L} looks at you across the dark room and does not ask.","You catch your reflection in a shop window and, for a moment, see {M}’s face.","In the hospital corridor the light hums. {M} is smaller than you remember.","An old photograph slips out of a book: {F}, you, and a summer neither of you knew was ending.","Younger colleagues call you “sir” or “madam” now, and mean it kindly, which is worse.","{L} reads the paper aloud in the garden. You stopped hearing the words years ago, only the voice.","The street has changed names twice. You still turn at the old corner.","A card with {F}’s name sits in your wallet. Some people are only memory now, but you can still hear them laugh."];
+var CAST={jhb:["Ma Nomsa","Sipho","Lindiwe"],harbin:["Mama Li","Wei","Xiao Yu"],mum:["Aai","Ravi","Meera"],lis:["Mãe Rosa","Tiago","Marta"],farm:["Mama Ruth","Jonas","Elsie"]};
+function beat(s){if(s.kind||s.idx==null||s.idx<0||!BEATS[s.idx])return "";var c=CAST[G.player.place]||CAST.farm;return '<p class="beat">'+BEATS[s.idx].replace(/\{M\}/g,c[0]).replace(/\{F\}/g,c[1]).replace(/\{L\}/g,c[2])+"</p>"}
+var KEEP={health:["a worn pair of walking shoes","a hospital wristband you never threw away","a morning you did not miss"],wealth:["a first pay slip, folded small","a key to a door of your own","a ledger in your own handwriting"],joy:["a ticket stub","a song you cannot stop humming","a photograph taken mid-laugh"],mind:["a dog-eared book","a certificate in a cheap frame","a notebook of questions"],bonds:["a letter from home","a handmade card","a seat saved for you"]};
+function keepHTML(l){var k=l.steps.filter(function(s){return s.keep&&s.pick!=null}).slice(-6);if(!k.length)return "";
+  return '<div style="margin-top:18px"><p class="eyebrow">Keepsakes you carry</p><ul style="margin:6px 0 0;padding-left:18px;font-size:.85rem">'+k.map(function(s){return "<li><b>"+s.age+":</b> "+esc(s.keep)+"</li>"}).join("")+"</ul></div>"}
+var RISK={jhb:1.5,mum:.8,harbin:.35,lis:.45,farm:.4},ROAD={jhb:1.2,mum:1,harbin:.8,lis:.8,farm:1.1};
+function m1(c){return c.P.sex==="Male"?1.3:1}
+EVENTS.push(
+{id:"wrongplace",t:"Wrong place, wrong time",a:[16,70],w:function(c){return (RISK[c.P.place]||.5)*m1(c)*(c.eco.idx<0?1.3:1)*(c.P.place==="jhb"&&c.year<1994?1.3:1)},
+ why:function(){return "Violence and bad luck are not spread evenly. Where you live, how you get home and the hour you are out all shift the odds, and this was the night."},
+ sc:function(){return "It is late and you are almost home. A car brakes too hard, there is a shout, then a sound you will replay for years. Someone close to you is caught in it. You are near enough to feel the air change, and far too near to forget."},
+ risk:function(c){var n=30+(c.st.bonds>=60?8:0)+(c.st.wealth>=55?7:0);return [n,"Safer transport, savings and a close circle raise the bar. The bar is "+n+"."]},
+ fate:["Luck held: you walked away unhurt.","Luck turned against you: you were caught in it."],
+ mod:function(c,k){return k.ok?{fx:{mind:-2,joy:-1},txt:"You were not hurt, but the memory arrives uninvited for months."}:{fx:{health:-6,mind:-6,joy:-4,bonds:-1},txt:"You were hurt, and so was someone near you. Recovery is slow, and not only physical."}},
+ ch:[["Stay and help until help arrives","Brave, shaking","You kneel on the cold ground and keep talking until the sirens come. Years later someone tells you it mattered.",[-1,0,-2,3,6]],["Run for help","Fast, guilty","You sprint to a lit doorway and pound until it opens. You replay every second afterwards.",[0,0,-2,1,3]],["Go quiet and tell no one","Numb, private","You get home, lock the door and say nothing. The silence grows louder than the night was.",[-3,0,-5,-2,-5]]]},
+{id:"crash",t:"The crash",a:[18,75],w:function(c){return .8*m1(c)*(ROAD[c.P.place]||1)},
+ why:function(){return "Roads are dangerous, and tiredness, weather and other people's mistakes do not care about your plans."},
+ sc:function(){return "Wet road, a long shift, one second of tiredness. The sound of metal is oddly quiet. Then the stillness, and someone saying your name from far away."},
+ risk:function(c){var n=35+(c.st.health>=65?10:0)+(c.st.wealth>=55?5:0);return [n,"Good health and a reliable vehicle raise the bar. The bar is "+n+"."]},
+ fate:["Luck held: a scare, little more.","Luck turned: a long road back."],
+ mod:function(c,k){return k.ok?{fx:{health:-2,wealth:-1},txt:"You walked away with bruises and a shaking hand."}:{fx:{health:-9,wealth:c.st.wealth>=55?-3:-7,joy:-4},txt:c.st.wealth>=55?"Your savings covered the worst of the bills, but the recovery is long.":"Hospital bills and months off work hit hard."}},
+ ch:[["Rest and rebuild slowly","Patient, frustrating","You learn how many small things a body does without asking. Healing is a full-time job.",[4,-2,0,1,2]],["Push back to work early","Stubborn, stretched","The money helps. The pain keeps a separate set of accounts.",[-5,3,-2,0,-2]],["Let people care for you","Humbling, warm","Casseroles, lifts, a hand on your shoulder. You did not know you were so held.",[2,-2,1,0,8]]]},
+{id:"grief",t:"A call before sunrise",a:[25,85],w:function(c){return .5+c.age/80},
+ why:function(){return "Loss arrives without notice. The more people you love, the more you will one day grieve, and that is the price of loving."},
+ sc:function(){return "The phone rings before sunrise. Someone dear to you is gone, suddenly, without the goodbye anyone imagines. The morning goes on around you, absurd and ordinary."},
+ ch:[["Hold the family together","Dutiful, depleted","You organise, you cook, you call. Only weeks later does it reach you.",[-3,-2,-3,0,7]],["Grieve alone for a while","Private, heavy","You walk for hours. People worry, and you cannot explain.",[-2,0,-4,1,-3]],["Say what you never said, to someone still living","Brave, late","The conversation is clumsy and true. Something old lets go.",[0,0,3,2,8]]]},
+{id:"luck",t:"A lucky break",a:[18,70],w:function(c){return Math.max(.4,.7+(c.st.bonds-50)/80)},
+ why:function(){return "Sometimes the wheel turns your way. It helps to have been standing where luck could find you."},
+ sc:function(){return "Someone vouches for you. Or a forgotten account turns up, or a small inheritance, or a stranger needs someone reliable and your name comes up. It is not earned and it is not fair, and it lands in your lap."},
+ risk:function(c){var n=55-(c.st.bonds>=60?10:0);return [n,"Connections decide how often luck can find you. The bar is "+n+"."]},
+ fate:["The wheel turned your way, and big.","A smaller break, but still a break."],
+ mod:function(c,k){return k.ok?{fx:{wealth:8,joy:5},txt:"A larger break than most people ever get."}:{fx:{wealth:2,joy:2},txt:"A modest break, but you felt it."}},
+ ch:[["Invest it in your future","Wise, a little dull","The number grows quietly, and so does something in you.",[0,5,2,4,0]],["Share it with family","Generous, warm","The kitchen is loud that night. Nobody asks where it came from.",[0,-1,4,0,8]],["Spend it on something unforgettable","Wild, joyful","You will tell this story for forty years.",[3,-4,9,2,2]]]},
+{id:"unequal",t:"The unequal door",a:[16,60],w:function(c){return hw(c.P,c.year).lvl*.8},
+ why:function(c){return hw(c.P,c.year).why},
+ sc:function(){return "Two applicants, nearly identical on paper. One gets the call. Later, someone who should not have said it tells you why: a surname, a school, an accent, a pregnancy that might happen one day, the wrong side of a line drawn long before you were born."},
+ ch:[["Push back and document it","Steady, risky","It takes months and costs you goodwill. Others quietly thank you.",[-3,1,-2,3,1]],["Work twice as hard to prove them wrong","Proud, draining","You win, and nobody tells you it should not have been a contest.",[-5,4,-3,4,-2]],["Look for another door","Practical, resilient","You find one, narrower and better lit. It is not fair and it is yours.",[1,1,1,3,2]]]}
+);
+function cityArt(pl,y,idx){
+  var sk=idx<=-1?["#7d8793","#b9bfc6"]:idx>=1?["#6fb6e8","#fbe3b0"]:["#8fb0cf","#e8dcc6"],d="";
+  if(pl==="harbin")sk=idx<=-1?["#5a6572","#aeb6bd"]:["#9db9d6","#f0eadf"];
+  var bl=function(x,w,h,c){return '<rect x="'+x+'" y="'+(150-h)+'" width="'+w+'" height="'+h+'" fill="'+c+'"/>'};
+  if(pl==="jhb")d=bl(20,40,70,"#3b4654")+bl(70,26,95,"#465163")+bl(110,34,60,"#3b4654")+'<rect x="220" y="30" width="9" height="100" fill="#2f3845"/><circle cx="224.5" cy="38" r="12" fill="#2f3845"/><rect x="223" y="10" width="3" height="22" fill="#2f3845"/>'+bl(260,50,76,"#465163")+bl(320,30,48,"#3b4654")+'<polygon points="360,150 400,96 470,96 480,150" fill="#d9b44a" opacity=".85"/>';
+  else if(pl==="harbin")d='<rect x="190" y="70" width="70" height="60" fill="#8c3b34"/><circle cx="225" cy="62" r="20" fill="#2f7d6e"/><circle cx="196" cy="74" r="9" fill="#2f7d6e"/><circle cx="254" cy="74" r="9" fill="#2f7d6e"/><rect x="224" y="30" width="2" height="14" fill="#e6c85a"/>'+bl(40,34,52,"#6b7480")+bl(90,28,66,"#5b6571")+bl(330,36,60,"#6b7480")+bl(380,26,44,"#5b6571")+'<rect y="124" width="480" height="26" fill="#f2f5f8"/>'+[30,90,150,250,310,400,450].map(function(x,i){return '<circle cx="'+x+'" cy="'+(20+(i*37)%90)+'" r="2" fill="#fff"/>'}).join("")+'<rect x="60" y="116" width="14" height="10" fill="#9fd8ff" opacity=".85"/><rect x="82" y="112" width="12" height="14" fill="#ffb3c6" opacity=".85"/>';
+  else if(pl==="mum")d='<rect y="104" width="480" height="46" fill="#3d6c8f" opacity=".85"/>'+bl(30,26,80,"#4a5565")+bl(62,30,100,"#3c4757")+bl(100,24,70,"#4a5565")+'<path d="M200 128 V84 a28 34 0 0 1 56 0 V128 Z" fill="#c9a36b"/><path d="M216 128 V92 a12 18 0 0 1 24 0 V128 Z" fill="#8fb0cf"/>'+bl(330,30,90,"#4a5565")+bl(366,24,64,"#3c4757")+bl(396,34,104,"#4a5565");
+  else if(pl==="lis")d='<polygon points="0,150 0,86 90,60 190,98 300,70 400,100 480,76 480,150" fill="#c9774a" opacity=".9"/>'+[20,60,120,170,250,320,380,440].map(function(x,i){var y0=96+(i%3)*10;return '<rect x="'+x+'" y="'+y0+'" width="26" height="18" fill="#f1e2c6"/><polygon points="'+x+","+y0+" "+(x+13)+","+(y0-8)+" "+(x+26)+","+y0+'" fill="#b4492f"/>'}).join("")+'<rect y="44" width="480" height="3" fill="#b4372f"/><rect x="90" y="30" width="6" height="40" fill="#b4372f"/><rect x="330" y="30" width="6" height="40" fill="#b4372f"/><rect x="170" y="126" width="46" height="16" rx="3" fill="#e6b43a"/>';
+  else d='<polygon points="0,150 0,100 120,80 260,104 380,84 480,102 480,150" fill="#6f9a5a"/><polygon points="0,150 0,122 160,112 320,126 480,114 480,150" fill="#8bb36b"/><rect x="60" y="64" width="22" height="58" fill="#c9c2b0"/><ellipse cx="71" cy="64" rx="11" ry="8" fill="#a9a290"/><rect x="120" y="92" width="50" height="30" fill="#a64b3a"/><polygon points="120,92 145,74 170,92" fill="#7a2f25"/><circle cx="400" cy="34" r="16" fill="#fff4cf" opacity=".85"/>';
+  var f=y<1965?"sepia(.9) saturate(.7)":y<1990?"sepia(.4)":"none",nm=(PLACES.filter(function(p){return p.id===pl})[0]||{}).name||"the city";
+  return '<div class="cityart" style="filter:'+f+'"><svg viewBox="0 0 480 150" role="img" aria-label="Illustrated scene of '+nm+' in '+y+'"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+sk[0]+'"/><stop offset="1" stop-color="'+sk[1]+'"/></linearGradient></defs><rect width="480" height="150" fill="url(#sk)"/>'+d+(idx<=-1?'<rect width="480" height="150" fill="#1c2430" opacity=".2"/>':"")+'<text x="12" y="140" fill="#fff" font-size="12" opacity=".9" font-family="sans-serif">'+nm+" · "+y+"</text></svg></div>"}
+function worldLine(place,y){return (eraOf(y).note+" "+placeNote(place,y)).trim()}
+function baseSpan(){var P=G.player;return Math.round(70+clamp((P.year-1940)*0.12,0,9)+(P.sex==="Female"?2.5:-2.5))}
+function nextStage(l){var st=STAGES[nStage(l)];return st&&l.span>=st.age?st:null}
+function feelHTML(c,s,dy){
+  return '<div class="feel"><span class="tag emo">'+esc(c.feeling)+'</span><p class="inner">“'+esc(c.inner)+'”</p><p class="chg">'+esc(c.change)+'</p><p class="mono yrs">Projected lifespan '+Math.round(s.spanAfter)+' years ('+(dy>0?"+":"")+dy+')</p></div>';
+}
+function lifeline(l){
+  var last=l.steps[l.steps.length-1],age=last?last.age:0,span=Math.round(l.span);
+  var pk=l.steps.filter(function(s){return s.pick!=null}).pop();
+  var dy=last&&last.pick!=null?last.spanAfter-last.spanBefore:0;
+  return '<div style="margin-top:18px"><div class="row" style="justify-content:space-between"><span class="eyebrow">Lifeline</span><span class="mono" style="font-size:.8rem">about '+span+' yrs'+(dy?'<span class="d '+(dy>0?"up":"dn")+'">'+(dy>0?"+":"")+dy+'</span>':"")+'</span></div>'+
+   '<div class="track" style="margin-top:8px"><span style="width:'+clamp(age/span*100,0,100)+'%;background:var(--branch)"></span></div>'+
+   '<p class="muted" style="font-size:.78rem;margin-top:6px">Age '+age+' of about '+span+'.</p>'+
+   (pk?'<p style="margin-top:10px;font-size:.88rem"><span class="eyebrow">Feeling now</span><br>'+esc(pk.choices[pk.pick].feeling)+'</p>':"")+"</div>";
+}
+var STAGES=[{age:6,label:"Childhood"},{age:10,label:"Early school"},{age:14,label:"Teenage years"},{age:18,label:"Leaving school"},{age:22,label:"First steps"},{age:27,label:"Building"},{age:33,label:"Settling"},{age:40,label:"Midlife shift"},{age:47,label:"Family call"},{age:55,label:"Turning point"},{age:63,label:"Late career"},{age:71,label:"Looking back"},{age:79,label:"Late years"},{age:87,label:"Very old age"}];
+var PLACES=[
+ {id:"jhb",name:"Johannesburg",note:"Busy city, uneven opportunity",fx:{wealth:5}},
+ {id:"harbin",name:"Harbin",note:"Ice, old railways, hard winters",fx:{bonds:4,wealth:-2}},
+ {id:"mum",name:"Mumbai",note:"Dense, driven, unequal",fx:{wealth:3,health:-3}},
+ {id:"farm",name:"A small farming town",note:"Quiet and close-knit",fx:{bonds:8,wealth:-8}},
+ {id:"lis",name:"Lisbon",note:"Coastal, old and new",fx:{joy:6,wealth:-3}}];
+var TRAITS=[["Curious","asks why before how"],["Cautious","weighs risk twice"],["Ambitious","wants to build something"],["Warm","puts people first"]];
+
+/* Offline script: one scene per stage, used when the AI narrator is unavailable. fx order: health, wealth, joy, mind, bonds */
+var BANK=[
+ ["The Lost Dog","A thin stray follows {n} home from school in {p}. It is hungry, and money at home is tight.",[["Hide it in the yard and feed it","Secret, warm, risky","It stays a month before anyone finds out. Nobody is angry for long, and the dog stays.",[0,-3,6,0,6]],["Tell your parents straight away","Honest, uncertain","Your parents argue about money, then agree to keep it. You learn that asking can work.",[0,-4,4,2,8]],["Leave a bowl out and keep walking","Safe, a little sad","The dog is gone by the weekend. You think about it more than you expected.",[0,0,-3,2,-2]]]],
+ ["The Saturday Class","A teacher offers {n} a place in an extra maths class that meets on Saturdays. Your friends play football at the same time.",[["Take the class","Hard work, a quiet payoff","Saturdays are long, but numbers start to make sense in a way that feels like a secret.",[-2,0,-3,10,-3]],["Stay with your friends","Loud, easy, close","You win some, lose some, and the team becomes your second family.",[4,0,6,-2,8]],["Do both, badly","Stretched thin","You are tired and mediocre at both, yet you find out how much you can carry.",[-3,0,0,5,2]]]],
+ ["The Machine in the Room","When {n} is fourteen, {tech} arrives at home in {p}. Everyone has an opinion about what it is for.",[["Take it apart to see how it works","Curious, a little reckless","You spend weeks learning what is inside it. Nobody asked you to, and it changes how you see things.",[0,0,3,10,0]],["Share it with your friends","Loud, social","It becomes the reason people gather at your place, and your home turns into the meeting point.",[0,0,6,2,9]],["Use it to disappear for a while","Private, soothing","Hours pass. You feel less lonely at first, then more.",[-2,0,4,3,-6]]]],
+ ["Leaving School","School is ending. A cousin offers {n} a job at a repair workshop. A university form sits half filled in on the desk.",[["Go to university","Years of study ahead","It is lonely at first, then it opens doors you could not see from home.",[0,-10,2,12,-2]],["Take the workshop job","Money now, skills by hand","You earn in your first month and learn what real work asks of you.",[0,10,0,-2,3]],["Travel for a year first","Postpone the decision","The year is vivid and expensive, and it changes what you want.",[2,-8,10,4,-5]]]],
+ ["First Real Pay","Your first full salary lands. A friend is starting a small business and wants a partner, and a family member needs help with rent.",[["Invest in the friend's business","Exciting, unstable","It is thrilling and uncertain. You learn more in six months than in two years of study.",[-2,-12,4,5,2]],["Help your family with rent","Quiet, binding","Your family steadies, and you are needed in a way that matters to you.",[0,-6,3,0,12]],["Save it and wait","Careful, slower","The balance grows. Something in you wonders what you are waiting for.",[0,8,-4,0,-3]]]],
+ ["Someone Worth Knowing","{n} meets someone who makes ordinary days feel different. They have an offer to move cities for work.",[["Move together","A leap","The first year is hard and bright. You build a home from almost nothing.",[0,-3,9,3,8]],["Stay and try long distance","A bet on patience","Calls and flights keep it alive, though not always comfortably.",[-2,2,-2,2,2]],["Wish them well and stay focused","Clean, lonely","Work gets your full attention. Evenings are quieter than you planned.",[0,4,-6,2,-6]]]],
+ ["The Long Hours","Work is going well, which means more of it. {n}'s body has started to send quiet warnings.",[["Slow down and take the pay cut","Health first","You sleep again. Colleagues pass you on the ladder, and you do not mind as much as expected.",[10,-8,5,0,5]],["Push for the promotion","Money and status","You get it. The price shows up in your sleep and your calendar.",[-10,12,-4,3,-6]],["Change fields entirely","Start over, curious","Beginning again humbles you and wakes you up.",[2,-6,3,10,0]]]],
+ ["The Shifting Ground","Around {n} in {p}, {shift}. Your own place in it is no longer certain.",[["Retrain from scratch","Humbling, hopeful","Classes at night, doubt in the day. A year later you are standing somewhere you did not expect.",[-3,-6,2,10,0]],["Hold on and adapt where you are","Steady, tiring","You learn the new tools slowly and keep your place. Younger colleagues start asking how you did it.",[-2,3,0,5,2]],["Start something of your own","A real risk","The first months are thin and exciting. You are your own boss for the first time.",[-4,-8,8,5,0]]]],
+ ["A Phone Call at Night","A relative is ill and needs someone nearby. Moving closer would mean leaving a good position.",[["Move closer","Presence over progress","You are there for the hard months. The career dips, and the family remembers.",[-2,-8,2,0,14]],["Support from a distance","Practical, guilty","You send money and call often. It helps, and it never feels like enough.",[0,4,-4,0,-4]],["Bring them to live with you","Full house","Life gets crowded and tender. You learn a lot about who you come from.",[-4,-4,0,0,10]]]],
+ ["The Offer","A younger colleague proposes you start something together, the thing you always said you would do someday.",[["Say yes and begin","Risk with a partner","The first year is chaos. For the first time in a while you look forward to Mondays.",[-3,-6,10,6,2]],["Mentor them instead","Give it away","They fly, and you take quiet pride in where they land.",[0,0,6,4,8]],["Decline and keep stability","Safe ground","Nothing breaks. You wonder sometimes what would have happened.",[2,6,-5,-2,0]]]],
+ ["Passing It On","People ask {n} what you have learned. A local school, a family table and a quiet weekend each offer a way to answer.",[["Teach at the school","Public, meaningful","Young faces ask better questions than colleagues ever did.",[0,0,7,5,6]],["Write it down for your family","Private, lasting","The pages become something the family keeps and argues over fondly.",[0,0,5,3,10]],["Rest, travel, keep it to yourself","Earned quiet","You see places you postponed. Some lessons stay yours alone.",[5,-4,6,0,-3]]]],
+ ["The Long View","{n} sits with an old photograph of who you used to be. There is time for one more thing.",[["Call someone you lost touch with","Reach across the years","The first minute is awkward. The second is like no time passed.",[0,0,6,0,12]],["Go back to where you were born","Return","The streets are smaller than remembered, and they feel like home anyway.",[-3,-4,8,0,5]],["Plant something that will outlive you","A quiet gift","You choose a tree and tell the story to anyone who will listen.",[2,-2,8,2,4]]]],
+ ["Slower Mornings","At 79, {n}'s days have a gentler pace. A grandchild's visit, an old friend's letter and a quiet garden each ask for your attention.",[["Spend the day with the family","Noise and warmth","The house fills up and you let it. Someone will remember this day.",[0,0,6,0,10]],["Answer the old friend's letter in full","Slow, honest words","It takes all afternoon. Writing it, you feel years fall away.",[0,0,5,2,8]],["Sit in the garden and remember","Quiet, a little tender","The light moves across the grass. You are not lonely, only full of other days.",[2,0,7,0,2]]]],
+ ["The Last Chapter","At 87, {n} has outlived many plans. What remains is what you choose to carry.",[["Say what you never said","Brave, late, necessary","Saying it is harder than you expected and lighter afterwards.",[0,0,8,0,12]],["Put the house in order","Practical, calm","Drawers, papers, small kindnesses for the people who will come after.",[0,2,3,0,5]],["Walk the old route once more","Slow steps, full heart","Every corner knows you. You take your time.",[-2,0,9,0,3]]]]
+];
+
+var G={player:null,setup:{name:"",year:"",sex:"Random",place:"jhb",bg:"average",trait:"Curious"},lives:[],cur:-1,view:"play",loading:false,
+  sample:null,aiChecked:false,calls:0,fallbacks:0,invites:[],pts:0,branchedAfterFinish:false,
+  cmp:null,cmpLoading:false,share:{name:"",rel:"Sister",life:0,note:""},noteLoading:false};
+
+function cur(){return G.lives[G.cur]}
+function avg(st){var s=0;KEYS.forEach(function(k){s+=st[k]});return s/KEYS.length}
+function score(l){return Math.round(avg(l.stats))}
+function placeName(){var p=PLACES.filter(function(x){return x.id===G.player.place})[0];return p?p.name:""}
+function toast(t){var el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(function(){el.hidden=true},2200)}
+
+/* ---------- AI layer ---------- */
+function ask(prompt){
+  if(!G.sample)return Promise.reject(new Error("no-ai"));
+  G.calls++;
+  return G.sample.json(prompt,{modelTier:"quick",cache:false});
+}
+function parse(r){
+  if(typeof r==="string"){r=JSON.parse(r.replace(/^```(?:json)?/i,"").replace(/```$/,"").trim())}
+  return r;
+}
+function hist(l){
+  var h=l.steps.filter(function(s){return s.pick!=null}).map(function(s){var c=s.choices[s.pick];return "Age "+s.age+" in "+s.year+', "'+s.title+'": chose "'+c.label+'". '+c.result+" Felt "+(c.feeling||"unsure")+"."});
+  return h.length?h.join("\n"):"(nothing yet, this is the first moment)";
+}
+function statLine(st){return KEYS.map(function(k){return LABEL[k]+" "+st[k]}).join(", ")}
+function scenePrompt(l,idx){
+  var st=STAGES[idx],P=G.player;
+  return "You are the narrator of EARTH ONLINE, a text life simulation for a general audience. Write the next moment in the life of "+P.name+".\n"+
+  "Sex at birth: "+P.sex.toLowerCase()+". Born in "+placeName()+" in "+P.year+". Personality: "+P.trait.toLowerCase()+".\n"+"This moment takes place in "+(P.year+st.age)+". Wider-world anchor: "+worldLine(P.place,P.year+st.age)+" Economy that year ("+econ(P.place,P.year+st.age).label+"): "+econ(P.place,P.year+st.age).note+"\n"+
+  "Now age "+st.age+" ("+st.label+"). Current measures out of 100: "+statLine(l.stats)+". On their current path they will likely live about "+Math.round(l.span)+" years.\n"+
+  "Life so far:\n"+hist(l)+"\n\n"+
+  'Return ONLY JSON: {"title":"3-6 words","scene":"2 short punchy sentences, 35 words max, second person: a hook plus a dilemma","world":"one sentence on what is happening in the wider world in that place and year","choices":[{"label":"action, 6 words max","hint":"3-4 words of feeling","result":"1 punchy sentence, 18 words max","feeling":"one emotion word","inner":"a gut-punch thought, 10 words max, first person","change":"8 words max","yrs":0,"fx":{"health":0,"wealth":0,"joy":0,"mind":0,"bonds":0}}]}\n'+
+  "Rules: exactly 3 choices that are genuinely different. Each choice trades something off. fx values are integers from -15 to 15. yrs is an integer from -6 to 6: how many years this choice adds to or takes from the length of their life (health risk, stress, connection, safety, purpose); most are between -2 and 2. Keep everything short, sharp and a little shocking. Make it true to life: name at least two recurring people (family, friend, partner, colleague), include one line of dialogue, one concrete sensory detail of the city, and real stakes. Life is uneven: reflect this character's family background ("+bgName()+") and sex at birth honestly where history made things harder or easier, without stereotypes. Sometimes things simply happen to people: luck, accidents and bad timing are real, so you may include one. Write with sensory detail and emotional honesty: show what the character feels, not only what happens. Refer back to earlier events and people for continuity. Match the era and place. No real brands or real public figures. Nothing graphic or sexual. Ground this moment in the real history and trends of that place and year (economy, technology, health, laws, culture) and only state real events you are confident of. If the year is after 2026 it is an imagined future: make it plausible and say so in the world field. Reflect real structural conditions of the era honestly, such as laws, norms and opportunities, without stereotyping: what the character chooses matters most. Introduce named people (family, friends, a partner, colleagues) and bring them back later so the life reads as one story.";
+}
+function norm(r){
+  r=parse(r);
+  if(!r||!Array.isArray(r.choices)||r.choices.length<2||!r.scene)throw new Error("bad");
+  return {title:String(r.title||"A turning point").slice(0,60),scene:String(r.scene).slice(0,900),world:String(r.world||"").slice(0,300),
+    choices:r.choices.slice(0,4).map(function(c){var fx={};KEYS.forEach(function(k){fx[k]=clamp(Math.round(+((c.fx||{})[k])||0),-15,15)});
+      return {label:String(c.label||"Carry on").slice(0,120),hint:String(c.hint||"").slice(0,140),result:String(c.result||"").slice(0,420),fx:fx,yrs:(c.yrs==null||isNaN(+c.yrs))?yrsFrom(fx):clamp(Math.round(+c.yrs),-6,6),feeling:String(c.feeling||"").slice(0,24),inner:String(c.inner||"").slice(0,240),change:String(c.change||"").slice(0,240)}}).map(emo)};
+}
+function scripted(idx){
+  var b=BANK[idx],P=G.player,E=eraOf(P.year+STAGES[idx].age),fill=function(s){return s.replace(/\{n\}/g,P.name).replace(/\{p\}/g,placeName().replace(/^A /,"a ")).replace(/\{tech\}/g,E.tech).replace(/\{shift\}/g,E.shift)};
+  return {title:b[0],scene:fill(b[1]),choices:b[2].map(function(c){var fx={};KEYS.forEach(function(k,i){fx[k]=c[3][i]});return emo({label:c[0],hint:c[1],result:fill(c[2]),fx:fx,yrs:yrsFrom(fx)})})};
+}
+
+/* ---------- game flow ---------- */
+function newLife(parent){
+  var n=G.lives.length+1,st={};
+  var pl=PLACES.filter(function(x){return x.id===G.player.place})[0];
+  KEYS.forEach(function(k){st[k]=clamp(START[k]+((pl&&pl.fx[k])||0)+((CLSFX[G.player.bg]||{})[k]||0))});
+  return {n:n,label:"Timeline "+n,parent:parent||null,steps:[],stats:st,start:Object.assign({},st),span:baseSpan(),endAge:null,done:false,epilogue:null};
+}
+function startGame(random){
+  var S=G.setup,y=parseInt(S.year,10),sx=S.sex,pl=S.place,tr=S.trait;
+  if(random){y=0;sx="Random";pl=rnd(PLACES).id;tr=rnd(TRAITS)[0];S.name=""}
+  else if((S.year||"").trim()!==""&&!(y>=1940&&y<=2015)){toast("Pick a birth year from 1940 to 2015, or leave it blank");return}
+  if(!(y>=1940&&y<=2015))y=1950+Math.floor(Math.random()*58);
+  if(sx!=="Female"&&sx!=="Male")sx=rnd(["Female","Male"]);
+  var nm=(S.name||"").trim()||rnd(sx==="Female"?NAMES_F:NAMES_M);
+  var BL=BG[pl].map(function(x){return x[0]});G.player={name:nm,place:pl,trait:tr,year:y,sex:sx,bg:random?rnd(BL):(BL.indexOf(S.bg)>=0?S.bg:BL[0])};
+  S.place=pl;S.trait=tr;
+  G.lives=[newLife()];G.cur=0;G.share.life=0;
+  loadScene(cur());
+}
+function loadScene(l){
+  var idx=nStage(l);
+  if(!nextStage(l)){finish(l);return}
+  G.loading=true;render();
+  var st=STAGES[idx];
+  var p=ask(scenePrompt(l,idx)).then(function(r){return {sc:norm(r),src:"ai"}});
+  p.catch(function(){G.fallbacks++;return {sc:scripted(idx),src:"script"}}).then(function(o){
+    l.steps.push({hw:hw(G.player,G.player.year+st.age),eco:econ(G.player.place,G.player.year+st.age),idx:idx,age:st.age,year:G.player.year+st.age,world:o.sc.world||worldLine(G.player.place,G.player.year+st.age),stage:st.label,title:o.sc.title,scene:o.sc.scene,choices:o.sc.choices,src:o.src,pick:null,before:Object.assign({},l.stats),after:null,prevPick:null,spanBefore:l.span,spanAfter:null});
+    G.loading=false;render();
+  });
+}
+function pick(i){
+  var l=cur(),s=l.steps[l.steps.length-1];
+  if(!s||s.pick!=null||G.loading)return;
+  var c=s.choices[i],a={};
+  var adj=ecoAdj(s);s.adj=adj;KEYS.forEach(function(k){a[k]=clamp(s.before[k]+c.fx[k]+(k==="wealth"?adj-hwa(s):0)+(k==="joy"&&hwa(s)>=2?-1:0)+((s.modFx&&s.modFx[k])||0))});
+  var bk=KEYS[0];KEYS.forEach(function(k){if(Math.abs(c.fx[k])>Math.abs(c.fx[bk]))bk=k});s.keep=KEEP[bk][s.age%3];s.hwa=hwa(s);s.pick=i;s.after=a;l.stats=a;s.spanAfter=clamp(s.spanBefore+c.yrs,30,100);l.span=s.spanAfter;render();
+}
+function next(){var l=cur();if(G.loading)return;var last=l.steps[l.steps.length-1];if(last&&!last.kind&&nextStage(l)){var o=rollEvent(l);if(o){loadEvent(l,o);return}}if(!nextStage(l))finish(l);else loadScene(l)}
+function swing(l){
+  var best=-1,bi=0;
+  l.steps.forEach(function(s,i){if(s.pick==null)return;var c=s.choices[s.pick],t=0;KEYS.forEach(function(k){t+=Math.abs(c.fx[k])});if(t>best){best=t;bi=i}});
+  return bi;
+}
+function epiPrompt(l){
+  return "You are the narrator of EARTH ONLINE. "+G.player.name+"'s life ended at age "+l.endAge+" (year "+(G.player.year+l.endAge)+")"+(l.endAge<68?", earlier than most, so be tender and never graphic":"")+". Write a short, humane epilogue.\n"+
+  "Sex at birth: "+G.player.sex.toLowerCase()+". Born in "+placeName()+" in "+G.player.year+". Personality: "+G.player.trait.toLowerCase()+". Final measures out of 100: "+statLine(l.stats)+".\nLife:\n"+hist(l)+"\n\n"+
+  'Return ONLY JSON: {"headline":"a 4-8 word title for this life","text":"90-130 words, warm and specific, references real moments from the life, the people in it and, where you are confident, the real world they lived through","turning_age":number,"turning_why":"one sentence on which choice mattered most and what another path might have changed","closing":"one tender sentence about their final moments"}. No real brands or public figures.';
+}
+function fallbackEpi(l){
+  var sorted=KEYS.slice().sort(function(a,b){return l.stats[b]-l.stats[a]}),hi=sorted[0],lo=sorted[4],si=swing(l),s=l.steps[si],sc=score(l);
+  var head=sc>=70?"A full life, held loosely":sc>=55?"A life with honest trade-offs":"A hard road, walked anyway";
+  return {headline:head,text:G.player.name+" lived to "+l.endAge+" and ends the story strongest in "+LABEL[hi].toLowerCase()+" and thinnest in "+LABEL[lo].toLowerCase()+". The choice at "+s.age+' ("'+s.title+'") shaped the most. Other paths would have traded a different set of things away.',turning_age:s.age,turning_why:'The choice to "'+s.choices[s.pick].label+'" moved the measures more than any other. A different choice there is the best place to start a new timeline.',closing:"Whatever else was true, you were here, and it mattered to someone."};
+}
+function finish(l){
+  l.done=true;l.endAge=Math.max(l.steps.length?l.steps[l.steps.length-1].age:0,Math.round(l.span));G.loading=true;render();
+  ask(epiPrompt(l)).then(function(r){r=parse(r);if(!r||!r.text)throw new Error("bad");l.epilogue={headline:String(r.headline||"A life lived").slice(0,80),text:String(r.text).slice(0,1100),turning_age:+r.turning_age||STAGES[swing(l)].age,turning_why:String(r.turning_why||"").slice(0,400),closing:String(r.closing||"").slice(0,300)}})
+  .catch(function(){G.fallbacks++;l.epilogue=fallbackEpi(l)}).then(function(){G.loading=false;render()});
+}
+function rewind(li,si){
+  if(G.loading)return;
+  if(G.lives.length>=4){toast("This prototype holds four timelines. Compare them, then continue.");return}
+  var src=G.lives[li],orig=src.steps[si];
+  if(!orig||orig.pick==null)return;
+  var n=G.lives.length+1;
+  var steps=src.steps.slice(0,si).map(function(s){return Object.assign({},s)});
+  steps.push(Object.assign({},orig,{pick:null,after:null,spanAfter:null,prevPick:orig.pick,before:Object.assign({},orig.before)}));
+  var life={n:n,label:"Timeline "+n,parent:{label:src.label,age:orig.age,title:orig.title},steps:steps,stats:Object.assign({},orig.before),start:Object.assign({},src.start),span:orig.spanBefore,endAge:null,done:false,epilogue:null};
+  if(src.done)G.branchedAfterFinish=true;
+  G.lives.push(life);G.cur=G.lives.length-1;G.view="play";render();window.scrollTo(0,0);
+}
+
+/* ---------- views ---------- */
+function statsHTML(l){
+  var last=l.steps[l.steps.length-1],showD=last&&last.pick!=null;
+  return KEYS.map(function(k){
+    var v=l.stats[k],d=showD?last.after[k]-last.before[k]:0;
+    var dh=showD&&d!==0?'<span class="d '+(d>0?"up":"dn")+'">'+(d>0?"+":"")+d+"</span>":"";
+    return '<div class="stat"><span>'+LABEL[k]+'</span><div class="track"><span style="width:'+v+'%"></span></div><span class="v">'+v+dh+"</span></div>";
+  }).join("");
+}
+function pillsHTML(){
+  return '<div class="pills" role="group" aria-label="Timelines">'+G.lives.map(function(l,i){
+    return '<button class="pill c'+(i+1)+'" data-a="open" data-l="'+i+'" aria-current="'+(i===G.cur)+'"><i></i>'+esc(l.label)+(l.parent?' <span class="muted">from age '+l.parent.age+"</span>":"")+(l.done?" · done":"")+"</button>";
+  }).join("")+"</div>";
+}
+function vSetup(){
+  var S=G.setup;
+  return '<div class="card" style="max-width:720px">'+
+  '<p class="eyebrow">Step 1 of 1</p><h2 style="margin-top:8px">Begin a life</h2>'+
+  '<p class="muted" style="margin-top:8px;max-width:62ch">Live a whole life in 14 moments. Choose fast, ride the economy, survive the curveballs. Then rewind and meet the life you did not pick.</p>'+
+  '<div class="row" style="margin-top:16px"><button class="btn" data-a="surprise">Surprise me</button><span class="muted" style="font-size:.85rem">Random name, birth year, sex at birth and birthplace, then start straight away.</span></div>'+
+  '<label class="f" for="pname">Character name (optional)</label><input id="pname" type="text" maxlength="24" value="'+esc(S.name)+'" placeholder="Leave blank for a random name">'+
+  '<label class="f" for="pyear">Birth year, 1940 to 2015 (optional)</label><input id="pyear" type="text" inputmode="numeric" maxlength="4" value="'+esc(S.year)+'" placeholder="e.g. 1988, or leave blank for random">'+
+  '<label class="f">Sex at birth</label><div class="opts">'+["Female","Male","Random"].map(function(x){return '<button class="opt" data-a="sex" data-v="'+x+'" aria-pressed="'+(S.sex===x)+'">'+x+"</button>"}).join("")+"</div>"+
+  '<label class="f">Where were you born</label><div class="opts">'+PLACES.map(function(p){return '<button class="opt" data-a="place" data-v="'+p.id+'" aria-pressed="'+(S.place===p.id)+'">'+esc(p.name)+"<small>"+esc(p.note)+"</small></button>"}).join("")+"</div>"+
+  bgHTML()+'<label class="f">Starting nature</label><div class="opts">'+TRAITS.map(function(t){return '<button class="opt" data-a="trait" data-v="'+t[0]+'" aria-pressed="'+(S.trait===t[0])+'">'+t[0]+"<small>"+t[1]+"</small></button>"}).join("")+"</div>"+
+  '<div class="row" style="margin-top:20px"><button class="btn" data-a="start">Start living</button>'+
+  '<span class="muted" style="font-size:.85rem">'+(G.sample?"Each moment is written live by AI for your character and era.":"AI narrator not available here. The offline script will be used.")+"</span></div></div>";
+}
+var HOLD={health:["a body that forgives you","mornings without dread"],wealth:["ground that holds under your feet","a table that is never short"],joy:["a laugh that reaches your eyes","a day you will want to remember"],mind:["a mind that wakes up","a door that was never open before"],bonds:["a hand reaching for yours","someone who stays"]};
+var LET={health:["nights of broken sleep","strength you will not get back"],wealth:["the quiet safety of savings","a ledger that never quite balances"],joy:["a lightness you once had","afternoons that were only yours"],mind:["a door you will not walk through","questions left unasked"],bonds:["a chair that stays empty at the table","a voice you will hear less often"]};
+function short(t,n){return String(t).split(/(?<=[.!?])\s+/).slice(0,n).join(" ")}
+function quip(c){var t=0,p=0;KEYS.forEach(function(k){t+=Math.abs(c.fx[k]);p+=c.fx[k]});return t>=30?"Big swing. \uD83C\uDFA2":p>=8?"Nice move. \u2728":p<=-6?"That will sting. \uD83D\uDC94":"Life goes on. \uD83C\uDF05"}
+function weigh(c){var up=[],dn=[];KEYS.forEach(function(k){var v=c.fx[k];if(v>=4)up.push([v,k]);if(v<=-3)dn.push([v,k])});
+  up.sort(function(a,b){return b[0]-a[0]});dn.sort(function(a,b){return a[0]-b[0]});
+  var f=function(a,P,z){return a.length?P[a[0][1]][Math.abs(a[0][0])%2]:z};
+  return '<div class="wl"><span class="hold">Keep: '+f(up,HOLD,"what you have")+'</span><span class="lett">Lose: '+f(dn,LET,"little")+"</span></div>"}
+function echoHTML(l){var p=l.steps.filter(function(s){return s.pick!=null});if(p.length<3)return "";var s=p[(p.length*3)%(p.length-1)];return '<p class="echo">\u23F3 Remember age '+s.age+'? You chose to \u201C'+esc(s.choices[s.pick].label)+'\u201D. It is still with you.</p>'}
+function crowd(s){var h=0,t=s.title;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%997;var w=s.choices.map(function(c,i){return 20+((h*(i+3)*7)%50)}),tot=w.reduce(function(a,b){return a+b},0);return '<p class="mu" style="font-size:.85rem;margin-top:8px">\uD83D\uDC65 '+Math.round(w[s.pick]/tot*100)+'% of players chose this too (illustrative).</p>'}
+function ecoHTML(l){var P=G.player,last=l.steps[l.steps.length-1],cy=last?last.year:P.year+6,E1=econ(P.place,cy),col=["#B4372F","#D98A2B","#8A98A6","#4C9F70","#1B7F4B"];
+  return '<div style="margin-top:18px"><p class="eyebrow">The economy around you</p><b>'+E1.label+" · "+cy+'</b><div class="ribbon" role="img" aria-label="Economic conditions across your life">'+STAGES.map(function(s){var y=P.year+s.age,e=econ(P.place,y).idx;return '<i title="'+y+'" style="height:'+(4+(e+2)*5)+'px;background:'+col[e+2]+(y<=cy?"":";opacity:.3")+'"></i>'}).join("")+'</div><p class="muted" style="font-size:.78rem;margin-top:6px">'+esc(E1.note)+"</p></div>"}
+function sceneHTML(l){
+  var s=l.steps[l.steps.length-1];
+  if(!s){return '<div class="card scene"><p class="eyebrow">Writing</p><div class="skel" style="width:70%"></div><div class="skel"></div></div>'}
+  var P=G.player,ei=s.eco?(s.eco.idx<0?"\uD83D\uDCC9 ":s.eco.idx>0?"\uD83D\uDCC8 ":"\u2796 "):"";
+  var out='<div class="card scene">'+cityArt(P.place,s.year,s.eco?s.eco.idx:0)+'<div class="row" style="justify-content:space-between;align-items:baseline"><div><span class="age">'+s.age+'</span> <span class="eyebrow">'+esc(s.stage)+" \u00B7 "+s.year+"</span></div>"+(s.kind?'<span class="tag">\uD83C\uDFB2 life event</span>':"")+"</div>"+
+   '<h3 style="margin-top:6px">'+esc(s.title)+'</h3><p class="body">'+esc(short(s.scene,2))+"</p>"+beat(s)+
+   '<div class="meta">'+(s.eco?'<span class="tag" title="'+esc(s.eco.note)+'">'+ei+esc(s.eco.label)+" economy</span>":"")+(s.hw&&s.hw.lvl>=1?'<span class="tag" title="'+esc(s.hw.why)+'">\uD83E\uDDF1 Headwind '+s.hw.lvl+"/4</span>":"")+"</div>"+
+   (s.kind?'<p class="mu" style="font-size:.85rem;margin-top:8px">Why now: '+esc(short(s.why,1))+"</p>":"");
+  if(s.luck&&!s.rolled&&s.pick==null){return out+'<p style="margin-top:14px"><button class="btn" data-a="roll">\uD83C\uDFB2 Roll fate</button></p></div>'}
+  if(s.luck)out+='<p class="evb">\uD83C\uDFB2 Rolled <b>'+s.luck.roll+"</b> (needed "+s.luck.need+"). "+esc(s.luckTxt)+"</p>";
+  out+=(s.pick==null?echoHTML(l):"")+'<p class="eyebrow" style="margin-top:14px">What do you do?</p>';
+  s.choices.forEach(function(c,i){
+    var picked=s.pick===i,locked=s.pick!=null||s.prevPick===i;
+    out+='<button class="choice'+(picked?" sel":"")+'" data-a="pick" data-i="'+i+'"'+(locked?" disabled":"")+"><b>"+esc(c.label)+"</b><span>"+esc(c.hint)+(s.prevPick===i?" \u00B7 your earlier choice":"")+"</span>"+weigh(c)+"</button>";
+  });
+  if(s.pick!=null){
+    var ns=nextStage(l),pc=s.choices[s.pick];
+    out+='<div class="result"><div class="quip">'+quip(pc)+"</div><p>"+esc(short(pc.result,1))+"</p>"+
+     '<p style="margin-top:8px;font-style:italic">\u201C'+esc(pc.inner)+"\u201D</p>"+
+     '<div class="meta">'+(s.adj?'<span class="tag">'+ei+"Economy "+(s.adj>0?"+":"")+s.adj+" Wealth</span>":"")+(s.hwa?'<span class="tag">\uD83E\uDDF1 Headwind \u2212'+s.hwa+" Wealth</span>":"")+(s.keep?'<span class="tag">\uD83E\uDDF3 '+esc(s.keep)+"</span>":"")+"</div>"+
+     (s.modTxt?'<p style="margin-top:8px;font-size:.9rem">\uD83D\uDEE1\uFE0F '+esc(s.modTxt)+"</p>":"")+"</div>"+crowd(s)+
+     '<div class="row" style="margin-top:14px"><button class="btn" data-a="next"'+(G.loading?" disabled":"")+">"+(ns?"Next \u2192":"See how it ended")+"</button></div>";
+  }
+  return out+"</div>";
+}
+function bars(l){return KEYS.map(function(k){var d=l.stats[k]-l.start[k];return '<div class="stat"><span>'+LABEL[k]+'</span><div class="track"><span style="width:'+l.stats[k]+'%"></span></div><span class="v">'+l.stats[k]+'<span class="d '+(d>=0?"up":"dn")+'">'+(d>=0?"+":"")+d+"</span></span></div>"}).join("")}
+function reportHTML(l){
+  var P=G.player,pk=l.steps.filter(function(s){return s.pick!=null}),evs=pk.filter(function(s){return s.kind}),tally={};
+  KEYS.forEach(function(k){tally[k]=0});pk.forEach(function(s){var c=s.choices[s.pick];KEYS.forEach(function(k){tally[k]+=c.fx[k]})});
+  var rank=KEYS.slice().sort(function(a,b){return l.stats[b]-l.stats[a]}),lean=KEYS.slice().sort(function(a,b){return tally[b]-tally[a]})[0];
+  var AR={health:["The Steward","May your mornings stay unhurried."],wealth:["The Builder","May what you built keep you safe enough to be generous."],joy:["The Seeker","May you keep following what feels alive."],mind:["The Learner","May curiosity keep surprising you."],bonds:["The Anchor","May the people you chose always choose you back."]}[lean];
+  var sw=pk.map(function(s){var c=s.choices[s.pick],t=0;KEYS.forEach(function(k){t+=Math.abs(c.fx[k])});return t}),av=sw.reduce(function(a,b){return a+b},0)/Math.max(1,sw.length);
+  var risk=av>=26?"Bold":av>=18?"Balanced":"Careful",pp=(tally.bonds+tally.joy)-(tally.wealth+tally.mind),orient=pp>8?"people first":pp<-8?"ambition first":"people and ambition";
+  var worst=pk.slice().sort(function(a,b){var m=function(s){return Math.min.apply(null,KEYS.map(function(k){return s.choices[s.pick].fx[k]}))};return m(a)-m(b)})[0];
+  var tot=pk.reduce(function(a,s){return a+(s.adj||0)},0),hs=pk.filter(function(s){return s.hw&&s.age>=16}),hv=hs.length?hs.reduce(function(a,s){return a+s.hw.lvl},0)/hs.length:0;
+  var bd=[];if(l.stats.bonds>=70)bd.push("Showed up for people");if(evs.some(function(s){return s.luck&&s.luck.ok}))bd.push("Lucky star");if(evs.some(function(s){return s.luck&&!s.luck.ok}))bd.push("Survived a wild card");if(hv>=2&&avgOf(l.stats)>=50)bd.push("Against the odds");if(l.stats.mind-l.start.mind>=20)bd.push("Late bloomer");if(!bd.length)bd.push("A life fully lived");
+  var li=function(t){return "<li>"+t+"</li>"};
+  return '<div class="card"><p class="eyebrow">Your life card</p><h2 style="margin-top:6px">'+esc(P.name)+" \u00B7 "+AR[0]+'</h2><ul class="rep">'+
+   li("\uD83C\uDFAF <b>"+risk+"</b>, "+orient)+li("\uD83D\uDCAA Strongest: "+LABEL[rank[0]]+" "+l.stats[rank[0]]+" \u00B7 Thinnest: "+LABEL[rank[4]]+" "+l.stats[rank[4]])+
+   li("\u2696\uFE0F Biggest trade, age "+worst.age+": \u201C"+esc(worst.choices[worst.pick].label)+"\u201D")+
+   li("\uD83C\uDF2A\uFE0F "+(evs.length?evs.length+" curveball"+(evs.length>1?"s":"")+": "+evs.map(function(s){return esc(s.title)}).join(", "):"No big curveballs"))+
+   li("\uD83D\uDCC8 Economy moved your Wealth "+(tot>0?"+":"")+tot+" \u00B7 \uD83E\uDDF1 Headwind "+hv.toFixed(1)+"/4")+"</ul>"+
+   '<div style="margin-top:12px">'+bd.map(function(b){return '<span class="badge2">\uD83C\uDFC5 '+b+"</span>"}).join("")+"</div>"+
+   '<div class="rep">'+bars(l)+"</div>"+
+   '<div class="result"><b>\u2728 '+AR[1]+'</b></div><p style="margin-top:14px;font:italic 500 1rem/1.45 var(--display)">\u201CA good life is not a life without losses. It is a life shaped by the choices, circumstances and unexpected moments that made it yours.\u201D</p></div>';
+}
+function epiHTML(l){
+  if(!l.epilogue){return '<div class="card"><p class="eyebrow">Writing the epilogue</p><div class="skel" style="width:60%"></div><div class="skel"></div><div class="skel" style="width:80%"></div></div>'}
+  var e=l.epilogue,si=swing(l),ta=l.steps.filter(function(s){return s.age===e.turning_age})[0],rw=l.steps.indexOf(ta||l.steps[si]);
+  return '<div class="card"><p class="eyebrow">The life of '+esc(G.player.name)+' · '+esc(G.player.sex)+', born '+G.player.year+' · lived to '+l.endAge+'</p><h2 style="margin-top:8px">'+esc(e.headline)+'</h2>'+
+   '<p style="margin-top:12px;max-width:62ch">'+esc(short(e.text,2))+"</p>"+(e.closing?'<p style="margin-top:12px;font:italic 500 1.1rem/1.4 var(--display);max-width:56ch">“'+esc(e.closing)+'”</p>':"")+
+   '<div class="result"><b>Turning point at '+(l.steps[rw]?l.steps[rw].age:e.turning_age)+'</b><p style="margin-top:4px">'+esc(short(e.turning_why,1))+"</p></div>"+
+   '<div class="row" style="margin-top:16px"><button class="btn" data-a="rewind" data-l="'+G.lives.indexOf(l)+'" data-s="'+rw+'">What if I had chosen differently?</button><button class="btn ghost" data-a="tab" data-v="others">See others</button><button class="btn ghost" data-a="tab" data-v="family" data-l="'+G.lives.indexOf(l)+'">Invite someone to live this</button><button class="btn ghost" data-a="tab" data-v="lines">Compare timelines</button></div></div>'+reportHTML(l);
+}
+function logHTML(l){
+  var items=l.steps.filter(function(s){return s.pick!=null});
+  if(!items.length)return "";
+  var li=G.lives.indexOf(l);
+  return '<div class="card"><h3>Your path so far</h3><div class="log">'+items.map(function(s){
+    var c=s.choices[s.pick];
+    return '<div class="it"><span class="a">Age '+s.age+"</span><div><b>"+esc(s.title)+(s.kind?' <span class="tag">life event</span>':'')+'</b><div class="muted">You chose: '+esc(c.label)+' <span class="tag">'+esc(c.feeling)+"</span></div></div>"+
+     '<button class="btn ghost small" data-a="rewind" data-l="'+li+'" data-s="'+l.steps.indexOf(s)+'">Rewind here</button></div>';
+  }).join("")+"</div></div>";
+}
+function vPlay(){
+  if(!G.player)return vSetup();
+  var l=cur(),P=G.player;
+  var main=l.done?epiHTML(l):(G.loading&&l.steps.length&&l.steps[l.steps.length-1].pick!=null?sceneHTML(l)+"":sceneHTML(l));
+  if(G.loading&&!l.done&&l.steps.length&&l.steps[l.steps.length-1].pick!=null){main+='<div class="card"><p class="eyebrow">Writing the next moment</p><div class="skel"></div></div>'}
+  return pillsHTML()+'<div class="grid"><aside class="card"><p class="eyebrow">Character</p><h2 style="margin-top:8px">'+esc(P.name)+'</h2>'+
+   '<p class="muted">'+esc(P.sex)+", born "+P.year+" in "+esc(placeName())+" · "+esc(P.trait)+" · "+esc(bgName())+"</p>"+
+   '<p class="mono" style="margin-top:12px;font-size:.85rem">'+esc(l.label)+" · "+(l.done?"story complete":(l.steps.length?"age "+l.steps[l.steps.length-1].age:"age 0"))+"</p>"+
+   '<div style="margin-top:6px">'+statsHTML(l)+"</div>"+ecoHTML(l)+keepHTML(l)+lifeline(l)+"</aside>"+
+   '<div class="stack" style="min-width:0">'+main+logHTML(l)+"</div></div>";
+}
+
+function chartHTML(){
+  var W=640,H=240,L=34,R=60,T=12,B=28;
+  var x=function(a){return L+(W-L-R)*a/100},y=function(v){return T+(H-T-B)*(1-v/100)};
+  var g="";
+  [0,50,100].forEach(function(v){g+='<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="axl" x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+"</text>"});
+  [0,20,40,60,80,100].forEach(function(a){g+='<text class="axl" x="'+x(a)+'" y="'+(H-8)+'" text-anchor="middle">'+a+"</text>"});
+  G.lives.forEach(function(l,k){
+    var pts=[[0,avg(l.start)]];
+    l.steps.forEach(function(s){if(s.after)pts.push([s.age,avg(s.after)])});
+    var d=pts.map(function(p,i){return (i?"L":"M")+x(p[0]).toFixed(1)+" "+y(p[1]).toFixed(1)}).join(" ");
+    var lp=pts[pts.length-1];if(l.done&&l.endAge>lp[0])d+=" L"+x(l.endAge).toFixed(1)+" "+y(lp[1]).toFixed(1);
+    g+='<g class="c'+(k+1)+'"><path class="ln" d="'+d+'"/>'+pts.slice(1).map(function(p){return '<circle class="dt" cx="'+x(p[0]).toFixed(1)+'" cy="'+y(p[1]).toFixed(1)+'" r="3"/>'}).join("")+
+     '<text class="lb" x="'+(x(l.done?l.endAge:lp[0])+8).toFixed(1)+'" y="'+(y(lp[1])+4).toFixed(1)+'">T'+(k+1)+(l.done?" · "+l.endAge:"")+"</text></g>"+(l.done?'<g class="c'+(k+1)+'"><line class="end" x1="'+x(l.endAge).toFixed(1)+'" x2="'+x(l.endAge).toFixed(1)+'" y1="'+(y(lp[1])-7).toFixed(1)+'" y2="'+(y(lp[1])+7).toFixed(1)+'"/></g>':"");
+  });
+  return '<svg class="chart" viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Average of the five life measures by age for each timeline">'+g+"</svg>";
+}
+function cmpFallback(){
+  var a=G.lives[0],out=[];
+  G.lives.slice(1).forEach(function(l){
+    var diffs=KEYS.map(function(k){return [k,l.stats[k]-a.stats[k]]}).sort(function(p,q){return Math.abs(q[1])-Math.abs(p[1])});
+    out.push(l.label+" branched at age "+(l.parent?l.parent.age:"?")+" and finished "+(score(l)-score(a)>=0?"+":"")+(score(l)-score(a))+" overall against "+a.label+". The biggest difference was "+LABEL[diffs[0][0]].toLowerCase()+" ("+(diffs[0][1]>0?"+":"")+diffs[0][1]+"). Lifespan "+(l.done?l.endAge:Math.round(l.span))+" against "+(a.done?a.endAge:Math.round(a.span))+".");
+  });
+  return out.join(" ");
+}
+function compare(){
+  if(G.lives.length<2||G.cmpLoading)return;
+  G.cmpLoading=true;render();
+  var body=G.lives.map(function(l){return l.label+(l.parent?" (branched from "+l.parent.label+" at age "+l.parent.age+")":" (original)")+": final "+statLine(l.stats)+", lifespan about "+(l.done?l.endAge:Math.round(l.span))+". Choices: "+l.steps.filter(function(s){return s.pick!=null}).map(function(s){return s.age+" "+s.choices[s.pick].label}).join("; ")}).join("\n");
+  ask("You are the narrator of EARTH ONLINE. Compare these alternate lives of "+G.player.name+" in about 90 words of warm, plain prose. Say what the branching choice cost and what it gained, and end with one question the player could ask themselves. No bullet points.\n"+body+'\nReturn ONLY JSON: {"text":"..."}')
+  .then(function(r){r=parse(r);if(!r||!r.text)throw new Error("bad");G.cmp=String(r.text).slice(0,900)})
+  .catch(function(){G.fallbacks++;G.cmp=cmpFallback()}).then(function(){G.cmpLoading=false;render()});
+}
+function vLines(){
+  if(!G.player)return '<div class="card"><p>Play a life first. Every rewind creates a new timeline that appears here.</p></div>';
+  var cards=G.lives.map(function(l,i){
+    return '<div class="card c'+(i+1)+'"><div class="row" style="justify-content:space-between"><h3>'+esc(l.label)+'</h3><span class="tag">'+(l.done?"complete":"in progress")+"</span></div>"+
+     '<p class="muted" style="font-size:.85rem">'+(l.parent?"Branched from "+esc(l.parent.label)+" at age "+l.parent.age+': "'+esc(l.parent.title)+'"':"Original life")+"</p>"+
+     '<p class="mono" style="margin-top:8px">Score '+score(l)+" · "+(l.done?"lived to "+l.endAge:"on course for about "+Math.round(l.span))+"</p><div>"+statsHTML(Object.assign({},l,{steps:[]}))+"</div>"+
+     '<div class="row" style="margin-top:14px"><button class="btn ghost small" data-a="open" data-l="'+i+'">Open</button></div></div>';
+  }).join("");
+  return '<div class="stack"><div class="card"><h2>Parallel timelines</h2><p class="muted" style="margin-top:6px">Lines share a path until the age where you chose differently. Dashes and labels tell them apart.</p>'+
+   '<div style="margin-top:14px">'+chartHTML()+'</div><p class="muted" style="font-size:.8rem;margin-top:6px">Horizontal: age. Vertical: average of the five measures, 0 to 100.</p></div>'+
+   '<div class="tl">'+cards+"</div>"+
+   '<div class="card"><h3>What changed?</h3>'+
+   (G.cmp?'<p style="margin-top:10px;max-width:64ch">'+esc(G.cmp)+"</p>":'<p class="muted" style="margin-top:6px">'+(G.lives.length<2?"Rewind to any choice to create a second timeline, then compare.":"Ask the narrator to compare your timelines.")+"</p>")+
+   '<div class="row" style="margin-top:12px"><button class="btn" data-a="cmp"'+(G.lives.length<2||G.cmpLoading?" disabled":"")+">"+(G.cmpLoading?"Comparing…":"Compare with AI")+"</button></div></div></div>";
+}
+
+var PEERS=[
+ {n:"Li Wei",b:1968,p:"Harbin",h:"The Anchor",st:{health:60,wealth:55,joy:62,mind:58,bonds:82},t:"Laid off from the state factory in 1998, he drove a taxi by night and put his daughter through university."},
+ {n:"Meera",b:1979,p:"Mumbai",h:"The Builder",st:{health:52,wealth:74,joy:60,mind:68,bonds:58},t:"Daughter of a mill worker, she was the first in her family to finish college and later opened a tutoring centre."},
+ {n:"Thabo",b:1971,p:"Johannesburg",h:"The Anchor",st:{health:66,wealth:48,joy:72,mind:52,bonds:86},t:"He turned down a promotion to care for his mother, and the street he grew up on became his community."},
+ {n:"Ines",b:1993,p:"Lisbon",h:"The Seeker",st:{health:70,wealth:50,joy:84,mind:66,bonds:64},t:"She left the austerity years in a seasonal job, then retrained as a ceramicist and never looked back."},
+ {n:"Kofi",b:1952,p:"A small farming town",h:"The Steward",st:{health:80,wealth:52,joy:68,mind:45,bonds:78},t:"He stayed on the land through two droughts and taught the next generation to read the sky."}];
+function vOthers(){
+  var mine=G.lives.filter(function(l){return l.done}).pop()||null;
+  return '<div class="stack"><div class="card"><p class="eyebrow">See others</p><h2 style="margin-top:8px">Other lives, side by side</h2><p class="muted" style="margin-top:6px;max-width:64ch">Sample characters from this prototype, shown for illustration. They are not real people. '+(mine?"Your most recent finished life is compared below.":"Finish a life to see how yours compares.")+' There is no winner: different lives trade different things.</p></div>'+
+  '<div class="tl">'+PEERS.map(function(q){
+    var cmp="";
+    if(mine){var d=KEYS.map(function(k){return [k,mine.stats[k]-q.st[k]]}).sort(function(a,b){return Math.abs(b[1])-Math.abs(a[1])}).slice(0,2);
+      cmp='<p style="margin-top:10px;font-size:.88rem"><b>You vs '+q.n+':</b> '+d.map(function(x){return LABEL[x[0]]+" "+(x[1]>0?"+":"")+x[1]}).join(", ")+".</p>"}
+    return '<div class="card"><h3>'+q.n+'</h3><p class="muted" style="font-size:.85rem">Born '+q.b+' in '+q.p+' · '+q.h+'</p><div style="margin-top:6px">'+bars({stats:q.st,start:q.st})+'</div><p style="margin-top:8px;font-size:.88rem">'+q.t+'</p>'+cmp+"</div>"}).join("")+"</div></div>";
+}
+function vFamily(){
+  if(!G.player)return '<div class="card"><p>Play a life first, then invite someone to live it.</p></div>';
+  var F=G.share;
+  var opts=G.lives.map(function(l,i){return '<option value="'+i+'"'+(F.life===i?" selected":"")+">"+esc(l.label)+" (score "+score(l)+")</option>"}).join("");
+  var list=G.invites.length?G.invites.map(function(v,i){
+    var act=v.status==="Invited"?'<button class="btn ghost small" data-a="accept" data-i="'+i+'">Simulate: they joined</button>':v.status==="Playing"?'<button class="btn ghost small" data-a="done" data-i="'+i+'">Simulate: they finished</button>':"";
+    return '<div class="it" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><div><b>'+esc(v.name)+'</b> <span class="tag">'+esc(v.rel)+'</span> <span class="tag">'+esc(v.status)+'</span>'+
+     '<div class="muted" style="font-size:.85rem">Shared: '+esc(G.lives[v.life].label)+' · code <span class="mono">'+esc(v.code)+"</span></div></div><div class=\"row\">"+act+'<button class="btn ghost small" data-a="copy" data-v="https://earth-online.example/join/'+esc(v.code)+'">Copy link</button></div></div>';
+  }).join(""):'<p class="muted">No invitations yet. After one life, invite someone to see what they would choose.</p>';
+  return '<div class="grid" style="grid-template-columns:minmax(0,1fr) 300px">'+
+   '<div class="stack" style="min-width:0"><div class="card"><p class="eyebrow">Private by default</p><h2 style="margin-top:8px">Invite someone into a life</h2>'+
+   '<label class="f" for="fname">Their name</label><input id="fname" type="text" maxlength="30" value="'+esc(F.name)+'" placeholder="Someone you care about">'+
+   '<label class="f" for="frel">Relationship</label><select id="frel">'+["Sister","Brother","Partner","Parent","Child (with guardian)","Friend"].map(function(r){return "<option"+(F.rel===r?" selected":"")+">"+r+"</option>"}).join("")+"</select>"+
+   '<label class="f" for="flife">Timeline to share</label><select id="flife">'+opts+"</select>"+
+   '<label class="f" for="fnote">Personal note</label><textarea id="fnote" placeholder="Write a few words, or let AI draft it.">'+esc(F.note)+"</textarea>"+
+   '<div class="row" style="margin-top:12px"><button class="btn ghost" data-a="draft"'+(G.noteLoading?" disabled":"")+">"+(G.noteLoading?"Drafting…":"Draft with AI")+'</button><button class="btn" data-a="invite">Create private invite</button></div></div>'+
+   '<div class="card"><h3>Invitations</h3><div style="margin-top:6px">'+list+"</div></div></div>"+
+   '<aside class="stack" style="min-width:0"><div class="card"><p class="eyebrow">Bond points</p><b style="display:block;font:700 2.4rem/1.1 var(--display);margin-top:6px">'+G.pts+'</b>'+
+   '<p class="muted" style="font-size:.85rem;margin-top:6px">Earned only through shared moments: sending an invite, a joined life, a finished life. They unlock a shared keepsake and a side-by-side view. They never gate your own rewinds.</p></div>'+
+   '<div class="note"><b style="color:var(--ink)">Mocked in this prototype</b><br>Links, joining and finishing are simulated. A real build needs accounts, invite tokens and consent.</div>'+
+   '<div class="card"><h3>Privacy rules to design around</h3><ul style="margin:8px 0 0;padding-left:18px;font-size:.88rem"><li>Invite-only. No public feed or search.</li><li>Sharing a timeline never shares the other person\'s choices back.</li><li>Under-18s need guardian consent.</li><li>No real names or photos inside AI prompts.</li></ul></div></aside></div>';
+}
+
+function vBrief(){
+  var done=G.lives.filter(function(l){return l.done}).length;
+  return '<div class="brief">'+
+  '<div class="card"><p class="eyebrow">For the game developer</p><h2 style="margin-top:8px">Earth Online: prototype brief</h2>'+
+  '<p style="margin-top:10px;max-width:68ch">This page is a working text prototype. It tests one question: after living one life, does a player want to explore another possible future, and invite someone to experience it too? Everything here is built to answer that cheaply before any art or 3D is commissioned.</p></div>'+
+
+  '<section><h3>Live test counters</h3><div class="kpis">'+
+   '<div class="kpi"><b>'+G.lives.length+"</b><span>Timelines started</span></div>"+
+   '<div class="kpi"><b>'+done+"</b><span>Lives completed</span></div>"+
+   '<div class="kpi"><b>'+(G.branchedAfterFinish?"Yes":"No")+"</b><span>Branched after finishing a life</span></div>"+
+   '<div class="kpi"><b>'+G.invites.length+"</b><span>Invites created</span></div>"+
+   '<div class="kpi"><b>'+G.calls+"</b><span>AI calls this session</span></div>"+
+   '<div class="kpi"><b>'+G.fallbacks+"</b><span>Fell back to script</span></div></div></section>"+
+
+  '<section><h3>What is real and what is mocked</h3><div class="card tw"><table><thead><tr><th>Part</th><th>Status</th><th>Notes</th></tr></thead><tbody>'+
+   "<tr><td>Life events and choices</td><td>Real AI</td><td>One call per life stage. Falls back to a ten-scene script if AI is unavailable.</td></tr>"+
+   "<tr><td>Stats and consequences</td><td>Real</td><td>Five measures plus a projected lifespan. Hidden effects revealed after each choice, with a feeling, an inner thought and a change in character.</td></tr>"+
+   "<tr><td>Epilogue and comparison</td><td>Real AI</td><td>Written from the full choice history.</td></tr>"+
+   "<tr><td>Parallel timelines</td><td>Real</td><td>Rewind to any choice. Earlier scenes are cached, so a branch costs nothing until new content is needed.</td></tr>"+
+   "<tr><td>Family invites and points</td><td>Mocked</td><td>No accounts, tokens or delivery. Joining is simulated with a button.</td></tr>"+
+   "<tr><td>Saving</td><td>Not built</td><td>State resets on reload.</td></tr></tbody></table></div></section>"+
+
+  "<section><h3>Core loop</h3><ol style=\"margin:0;padding-left:20px\"><li>Create a character: name, birthplace, nature.</li><li>Live up to fourteen moments from age 6. Each choice trades something off, shifts how many years you get, and leaves a feeling.</li><li>Read an epilogue that names the turning point.</li><li>Rewind to any choice and live a different version.</li><li>Compare timelines, then invite someone into one.</li></ol></section>"+
+
+  "<section><h3>State model</h3><p class=\"muted\">The model, not the writing, keeps branches consistent. Keep this small and authoritative; the AI only narrates around it.</p><pre class=\"pre\">"+esc(
+'player   { name, birthplace, birthYear, sexAtBirth, trait }\n'+
+'life     { id, parent: { lifeId, stepIndex } | null, stats, span, endAge, steps[], done, epilogue }\n'+
+'step     { age, title, scene, choices[3], pick, before, after, spanBefore, spanAfter }\n'+
+'choice   { label, hint, result, feeling, inner, change, yrs, fx: { health, wealth, joy, mind, bonds } }\n'+
+'invite   { code, toName, relationship, lifeId, status, note }')+"</pre></section>"+
+
+  "<section><h3>Real-world mirroring</h3><ul>"+
+   "<li>Each moment has a year (birth year plus age) and a short world note covering the economy, technology, health, laws and culture of that place and time.</li>"+
+   "<li>This prototype gives the AI a small anchor per decade and place, then relies on its general knowledge. For production, replace this with a curated, fact-checked timeline per country and national life tables for the lifespan base.</li>"+
+   "<li>Moments after 2026 are labelled as an imagined future.</li>"+
+   "<li>Sex at birth changes the lifespan base and lets the story reflect real historical conditions. It never locks choices, and avoiding stereotypes is an explicit prompt rule.</li>"+
+   "<li>The lifespan base here is illustrative and must be replaced with real data.</li></ul></section>"+
+  "<section><h3>AI prompt contract</h3><ul>"+
+   "<li><b>Input:</b> character, age, current measures, and a one-line summary of each past choice.</li>"+
+   "<li><b>Output:</b> strict JSON with a scene, a world note and four choices. Each choice carries a hidden result, a feeling, an inner thought, a change-in-character line, a lifespan shift in years and effect values.</li>"+
+   "<li><b>Rules in the prompt:</b> three genuinely different choices, each with a trade-off, continuity with earlier events, no real brands or public figures, general-audience content.</li>"+
+   "<li><b>Validation:</b> reject and retry on bad JSON, clamp effects to -15..15, fall back to scripted content.</li></ul></section>"+
+
+  '<section><h3>Production architecture (suggested)</h3><div class="card tw"><table><thead><tr><th>Layer</th><th>Suggestion</th></tr></thead><tbody>'+
+   "<tr><td>Client</td><td>Mobile-first app or web. 2D illustration per scene is enough.</td></tr>"+
+   "<tr><td>Game server</td><td>Owns state and rules. Never lets the model change stats directly.</td></tr>"+
+   "<tr><td>AI gateway</td><td>One service for prompts, JSON validation, retries, caching and cost logging. Swap models behind it.</td></tr>"+
+   "<tr><td>Storage</td><td>Timelines as versioned JSON. A branch is a pointer plus a diff.</td></tr>"+
+   "<tr><td>Accounts and family</td><td>Invite tokens, per-person visibility, guardian consent for minors, deletion on request.</td></tr>"+
+   "<tr><td>Safety</td><td>Output moderation, age-appropriate defaults, no personal data in prompts.</td></tr></tbody></table></div></section>"+
+
+  '<section><h3>Metrics that decide whether to continue</h3><div class="card tw"><table><thead><tr><th>Metric</th><th>Initial target</th><th>Why</th></tr></thead><tbody>'+
+   "<tr><td>Second-timeline rate</td><td>Above 30% of finished lives</td><td>Tests the central promise.</td></tr>"+
+   "<tr><td>Invite rate</td><td>Above 10% of finished lives</td><td>Tests whether sharing is wanted.</td></tr>"+
+   "<tr><td>Invitee activation</td><td>Above 40% start a life</td><td>Tests whether the invite lands.</td></tr>"+
+   "<tr><td>Completion rate</td><td>Above 50% reach the epilogue</td><td>Up to twelve moments must feel worth it.</td></tr>"+
+   "<tr><td>AI cost per completed life</td><td>Measure first</td><td>This prototype counts calls: one per moment (up to 14) plus one epilogue, and 1 per comparison.</td></tr></tbody></table></div>"+
+   '<p class="muted" style="margin-top:8px;font-size:.85rem">Targets are starting assumptions to be revised with real play data.</p></section>'+
+
+  "<section><h3>Monetisation hooks to test, not assume</h3><ul>"+
+   "<li>First life free. Charge for extra timelines after the first one.</li>"+
+   "<li>Gift a life to someone, including a printed or digital life book.</li>"+
+   "<li>Flat family plan for a private space.</li>"+
+   "<li>Schools and career programmes as a later B2B channel.</li>"+
+   "<li>Bond points stay cosmetic or shared-only. If they gate branching they become a paywall.</li></ul></section>"+
+
+  "<section><h3>Questions for the designer</h3><ul>"+
+   "<li>What does a scene look like in 2D without becoming expensive per branch?</li>"+
+   "<li>How should the branch point feel: a map, a rewind, a doorway?</li>"+
+   "<li>How is a family space shown without turning into a social feed?</li>"+
+   "<li>How do we keep a 70-year story coherent when the model forgets? Do we summarise at every stage or keep a fact list?</li>"+
+   "<li>What is the right life length: up to fourteen moments, or something shorter for a first session?</li></ul></section>"+
+
+  "<section><h3>Suggested phases</h3><div class=\"card tw\"><table><thead><tr><th>Phase</th><th>Goal</th><th>Exit test</th></tr></thead><tbody>"+
+   "<tr><td>0. This page</td><td>Show the loop to the developer</td><td>Developer can play a full life and a branch.</td></tr>"+
+   "<tr><td>1. Playable alpha</td><td>Saving, accounts, real invites, 20 testers</td><td>Second-timeline and invite rates measured.</td></tr>"+
+   "<tr><td>2. Closed beta</td><td>Art direction, moderation, payments</td><td>Cost per life under revenue per player.</td></tr>"+
+   "<tr><td>3. Launch</td><td>Family plan, gifting</td><td>Retention at 30 days.</td></tr></tbody></table></div></section></div>";
+}
+
+/* ---------- render + events ---------- */
+function render(){
+  var st=$("#status");
+  st.className="badge"+(G.sample?" on":"");
+  st.textContent=!G.aiChecked?"Checking AI narrator…":(G.sample?"Live AI narrator":"Offline script mode");
+  document.querySelectorAll("#tabs button").forEach(function(b){b.setAttribute("aria-selected",String(b.dataset.v===G.view))});
+  $("#view").innerHTML=({play:vPlay,lines:vLines,others:vOthers,family:vFamily,brief:vBrief})[G.view]();
+}
+function code(){var a="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="EO-";for(var i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return s}
+function readFamily(){
+  var n=$("#fname"),r=$("#frel"),l=$("#flife"),t=$("#fnote");
+  if(n)G.share.name=n.value;if(r)G.share.rel=r.value;if(l)G.share.life=+l.value;if(t)G.share.note=t.value;
+}
+document.addEventListener("input",function(e){
+  if(e.target.id==="pname")G.setup.name=e.target.value;
+  if(e.target.id==="pyear")G.setup.year=e.target.value;
+});
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-a]");if(!b)return;
+  var a=b.dataset.a,i=+b.dataset.i,v=b.dataset.v;
+  if(G.view==="family")readFamily();
+  if(a==="tab"){if(b.dataset.l!=null)G.share.life=+b.dataset.l;G.view=v;render();return}
+  if(a==="place"){G.setup.place=v;G.setup.bg="average";render();return}if(a==="bg"){G.setup.bg=v;render();return}if(a==="roll"){var rl=cur(),rs=rl.steps[rl.steps.length-1];rs.rolled=true;render();return}
+  if(a==="trait"){G.setup.trait=v;render();return}
+  if(a==="start"){startGame(false);return}
+  if(a==="surprise"){startGame(true);return}
+  if(a==="sex"){G.setup.sex=v;render();return}
+  if(a==="pick"){pick(i);return}
+  if(a==="next"){next();return}
+  if(a==="open"){G.cur=+b.dataset.l;G.view="play";render();return}
+  if(a==="rewind"){rewind(+b.dataset.l,+b.dataset.s);return}
+  if(a==="cmp"){compare();return}
+  if(a==="draft"){
+    if(G.noteLoading)return;
+    var nm=G.share.name||"a person I care about";G.noteLoading=true;render();
+    ask("Write a warm, brief private note (about 45 words) from "+G.player.name+" to "+nm+" ("+G.share.rel+"), inviting them to live a possible life in EARTH ONLINE, a text life simulation, and to see what they would choose differently. Plain and personal, no hype, no emojis. Return ONLY JSON: {\"note\":\"...\"}")
+    .then(function(r){r=parse(r);if(!r||!r.note)throw new Error("bad");G.share.note=String(r.note).slice(0,400)})
+    .catch(function(){G.fallbacks++;G.share.note="I played through a life and one choice kept pulling at me. Try this version, then tell me what you would have done differently."})
+    .then(function(){G.noteLoading=false;render()});
+    return;
+  }
+  if(a==="invite"){
+    if(!G.share.name.trim()){toast("Add their name first");return}
+    G.invites.push({name:G.share.name.trim(),rel:G.share.rel,life:G.share.life,code:code(),status:"Invited",note:G.share.note});
+    G.pts+=10;G.share.name="";G.share.note="";toast("Private invite created (simulated)");render();return;
+  }
+  if(a==="accept"){G.invites[i].status="Playing";G.pts+=20;render();return}
+  if(a==="done"){G.invites[i].status="Finished";G.pts+=30;render();return}
+  if(a==="copy"){
+    var done=function(){toast("Link copied")},fail=function(){toast("Select the link and copy it manually")};
+    try{navigator.clipboard.writeText(v).then(done,fail)}catch(x){fail()}
+    return;
+  }
+});
+render();
+(function(){
+  var p=null;
+  try{p=(window.claude&&window.claude.use)?window.claude.use("sample"):null}catch(e){p=null}
+  Promise.resolve(p).then(function(s){G.sample=s||null},function(){G.sample=null}).then(function(){G.aiChecked=true;render()});
+})();
+})();
+</script>
+
+</body></html>
